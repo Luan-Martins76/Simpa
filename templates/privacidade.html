@@ -18,12 +18,7 @@
 html,body{min-height:100%}
 body{margin:0;font:16px/1.55 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
   background:linear-gradient(165deg,var(--navy) 0%,var(--navy-deep) 100%);
-  display:flex;justify-content:flex-end;padding:32px clamp(20px,8vw,128px);position:relative;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;z-index:-2;
-  background:url(/fundo-login.jpg) left center/auto 100% no-repeat #0a1226;
-  -webkit-mask-image:linear-gradient(90deg,#000 55%,transparent 98%);mask-image:linear-gradient(90deg,#000 55%,transparent 98%)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(90deg,rgba(10,18,38,0) 20%,rgba(10,18,38,.78) 60%,rgba(10,18,38,.92) 100%)}
+  display:flex;justify-content:center;padding:32px clamp(20px,6vw,64px);position:relative;overflow-x:hidden}
 :focus-visible{outline:2px solid var(--hi);outline-offset:2px}
 .coluna{width:100%;max-width:660px}
 .marca h1{font-family:var(--serif);font-weight:500;font-size:2.2rem;letter-spacing:-.01em;margin:0 0 4px}
@@ -78,8 +73,6 @@ button,.link{font:inherit;font-weight:600;font-size:.95rem;padding:12px 18px;bor
 
 @media (max-width:760px){
   body{justify-content:center;padding:20px}
-  body::before{background-position:30% 0}
-  body::after{background:linear-gradient(180deg,rgba(10,18,38,.4) 0%,rgba(10,18,38,.9) 40%,rgba(10,18,38,.96) 100%)}
   .cartao{padding:22px 18px 18px}
 }
 </style>

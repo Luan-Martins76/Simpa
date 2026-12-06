@@ -4,4 +4,4 @@ __pycache__/
 acesso.db
 dados.db
 venv/
-.venv/
+.venv/emails_enviados/

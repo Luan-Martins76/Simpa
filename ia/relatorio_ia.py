@@ -107,15 +107,15 @@ def montar_prompt(resumo):
     )
 
 
-def gerar_relatorio(resumo):
-    """Envia o resumo ao Ollama e devolve o texto. Levanta IAIndisponivel com mensagem amigável."""
+def _chamar_ollama(sistema, prompt):
+    """Envia system+prompt ao Ollama e devolve o texto. Levanta IAIndisponivel com mensagem amigável."""
     corpo = {
         "model": OLLAMA_MODELO,
         "stream": False,
         "options": {"temperature": 0.3, "num_ctx": 8192},
         "messages": [
-            {"role": "system", "content": SISTEMA},
-            {"role": "user", "content": montar_prompt(resumo)},
+            {"role": "system", "content": sistema},
+            {"role": "user", "content": prompt},
         ],
     }
     try:
@@ -138,3 +138,64 @@ def gerar_relatorio(resumo):
     if not texto:
         raise IAIndisponivel("O Ollama devolveu uma resposta vazia. Tente de novo.")
     return texto
+
+
+def gerar_relatorio(resumo):
+    """Relatório geral (turma/curso/instituição) a partir do resumo montado em montar_resumo."""
+    return _chamar_ollama(SISTEMA, montar_prompt(resumo))
+
+
+# ---------------------------------------------------------------------------------------------
+# Relatório INDIVIDUAL (um aluno). Mesma regra de ouro: os números vêm prontos do Python; a IA só
+# interpreta e escreve. Só entra aqui o que o usuário logado já pode ver (professor não recebe
+# fatores financeiros porque o resultado dele nem os contém).
+# ---------------------------------------------------------------------------------------------
+def montar_resumo_aluno(r, escopo, ciclo, n_ciclos):
+    """`r` é o resultado serializado do aluno (predicao.serializar) já dentro do escopo."""
+    linhas = [
+        f"ESCOPO DO USUÁRIO: {escopo}",
+        f"MOMENTO DO SEMESTRE: ciclo {ciclo} de {n_ciclos} (dados até o fim desse ciclo)",
+        "",
+        f"ALUNO: {r['nome']}",
+        f"CURSO: {r['curso_nome'].replace('_', ' ')}, {r['periodo']}º período",
+        f"SCORE DE RISCO: {r['score']:.2f} ({r['classificacao']})",
+        f"CHANCE DE REPROVAR EM ALGUMA DISCIPLINA: {r['prob_reprovacao'] * 100:.0f}%"
+        + (" (já reprovado em alguma disciplina, sem volta)" if r["reprovacao_certa"] else ""),
+        f"MÉDIA GERAL DE NOTAS: {r['nota_media'] if r['nota_media'] is not None else 'n/d'}",
+        f"PRINCIPAL FATOR: {r['motivo_principal']}",
+        f"HIPÓTESE DE CAUSA (heurística): {r['diagnostico'] or 'sem hipótese'}",
+        "",
+        "FATORES DO SCORE (peso x valor):",
+    ]
+    for f in r["fatores"]:
+        if f["peso"] > 0:
+            linhas.append(f"- {f['fator'].replace('_', ' ')}: peso {f['peso']:.2f}, valor {f['valor']:.2f} | {f['motivo']}")
+    if r["alertas"]:
+        linhas += ["", "DISCIPLINAS EM RISCO DE REPROVAR:"]
+        for a in r["alertas"]:
+            linhas.append(f"- {a['disciplina']}: {a['prob'] * 100:.0f}% de chance"
+                          f"{' (já consumado)' if a['consumada'] else ''} | {a['detalhe']}")
+    if r["materias"]:
+        linhas += ["", "DESEMPENHO POR DISCIPLINA:"]
+        for m in r["materias"]:
+            freq = f"{100 * m['presencas'] / m['total']:.0f}%" if m["total"] else "n/d"
+            media = f"{m['media']:.1f}" if m["media"] is not None else "n/d"
+            linhas.append(f"- {m['disciplina']} (prof. {m['docente']}): média {media}, frequência {freq}")
+    return "\n".join(linhas)
+
+
+def montar_prompt_aluno(resumo):
+    return (
+        "Com base nos dados abaixo, escreva um relatório individual sobre este aluno para quem o "
+        "acompanha (coordenador ou professor). Em parágrafos corridos: (1) a situação atual do "
+        "aluno em uma visão geral; (2) o que mais pesa no risco, citando disciplinas com seus "
+        "números; (3) o que ainda dá tempo de fazer, em duas ou três ações práticas (por exemplo "
+        "o que conversar com o aluno e em qual disciplina focar). Se o aluno já estiver reprovado "
+        "em alguma disciplina, diga isso com clareza e foque no que ainda pode ser salvo. Termine "
+        "lembrando, em uma frase, que a causa é uma hipótese a confirmar conversando com o aluno. "
+        "Tamanho: no máximo umas 250 palavras.\n\n=== DADOS ===\n" + resumo
+    )
+
+
+def gerar_relatorio_aluno(resumo):
+    return _chamar_ollama(SISTEMA, montar_prompt_aluno(resumo))

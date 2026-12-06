@@ -30,6 +30,7 @@ class Usuario:
     id_setor: Optional[int]
     id_secretaria: Optional[int]
     codigo_docente: Optional[str]
+    email: Optional[str] = None
 
 
 def abrir_acesso(caminho):
@@ -44,8 +45,9 @@ def _agora(delta_min=0):
 
 
 def _como_usuario(row):
+    email = row["email"] if "email" in row.keys() else None
     return Usuario(row["id_usuario"], row["login"], row["nome"], row["perfil"],
-                   row["id_setor"], row["id_secretaria"], row["codigo_docente"])
+                   row["id_setor"], row["id_secretaria"], row["codigo_docente"], email)
 
 
 def _registrar(conn, id_usuario, login, sucesso):
@@ -96,3 +98,16 @@ def carregar_usuario(conn, id_usuario):
     row = conn.execute(
         "SELECT * FROM usuario_sistema WHERE id_usuario = ? AND ativo = 1", (id_usuario,)).fetchone()
     return _como_usuario(row) if row else None
+
+
+def garantir_coluna_email(conn):
+    """Migração para acesso.db criados antes do envio por e-mail: acrescenta a coluna se faltar."""
+    colunas = [r["name"] for r in conn.execute("PRAGMA table_info(usuario_sistema)")]
+    if "email" not in colunas:
+        conn.execute("ALTER TABLE usuario_sistema ADD COLUMN email TEXT")
+        conn.commit()
+
+
+def salvar_email(conn, id_usuario, email):
+    conn.execute("UPDATE usuario_sistema SET email = ? WHERE id_usuario = ?", (email, id_usuario))
+    conn.commit()

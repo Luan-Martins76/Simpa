@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="pt-BR">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrar — SIMPA</title>
@@ -8,84 +9,105 @@
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --navy:#16234a;--navy-deep:#0a1226;--gold:#fdfdfd;--red:#070a33;--ok:#98a2b8;
-  --ink:#fff;--mute:#b7c0dc;--line:rgba(255,255,255,.18);
+  --navy:#16234a;--navy-deep:#0a1226;--brass:#c4831a;--red:#b23a33;
+  --ink:#121826;--mute:#5b6478;--line:#d9deea;--paper:#fff;--canvas:#f6f7fb;
   --serif:'Fraunces',Georgia,serif;--sans:'Inter',system-ui,Arial,sans-serif;
-  --radius:10px;--radius-sm:7px;
+  --radius-sm:7px;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;font:16px/1.55 var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased;
-  background:linear-gradient(165deg,var(--navy) 0%,var(--navy-deep) 100%);
-  display:flex;align-items:center;justify-content:flex-end;
-  padding:24px clamp(24px,8vw,128px);position:relative;min-height:100vh;overflow-x:hidden}
+body{margin:0;font:16px/1.55 var(--sans);color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;
+  display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);min-height:100vh}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 
-/* Cena: o morcego à esquerda, o painel de login no escuro à direita */
-body::before{content:"";position:fixed;inset:0;z-index:-2;
-  background:url(/fundo-login.jpg) left center/auto 100% no-repeat #0a1226;
-  -webkit-mask-image:linear-gradient(90deg,#000 55%,transparent 98%);
-  mask-image:linear-gradient(90deg,#000 55%,transparent 98%)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;
-  background:linear-gradient(90deg,rgba(10,18,38,0) 25%,rgba(10,18,38,.72) 70%,rgba(10,18,38,.9) 100%)}
+/* Painel da marca: cor chapada com a malha de um boletim (linhas de nota), sem foto */
+.marca{position:relative;background:var(--navy-deep);color:#fff;padding:48px clamp(32px,6vw,88px);
+  display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.marca::before{content:"";position:absolute;inset:0;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.045) 0 1px,transparent 1px 56px)}
+.marca::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;
+  background:linear-gradient(90deg,#98a2b8 0%,var(--brass) 55%,var(--red) 100%)}
+.marca>*{position:relative}
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg{width:40px;height:40px;flex:none}
+.logo b{font-family:var(--serif);font-weight:500;font-size:1.7rem;letter-spacing:.02em}
+.tese{font-family:var(--serif);font-weight:400;font-size:clamp(1.9rem,3.2vw,2.8rem);line-height:1.18;letter-spacing:-.01em;margin:0;max-width:17ch}
+.tese+p{color:#b7c0dc;max-width:44ch;margin:18px 0 0}
+.pontos{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:.92rem;color:#c9d1ea}
+.pontos li{display:flex;gap:12px;align-items:baseline}
+.pontos li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--brass);transform:translateY(-2px)}
 
-:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* Formulário */
+.painel{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 24px;background:var(--canvas)}
 .coluna{width:100%;max-width:380px}
-.marca{margin-bottom:22px}
-.marca h1{font-family:var(--serif);font-weight:500;font-size:2.6rem;letter-spacing:-.01em;margin:0 0 6px}
-.marca p{margin:0;color:var(--mute);font-size:.95rem;max-width:34ch}
+.entrada h1{font-family:var(--serif);font-weight:500;font-size:1.9rem;letter-spacing:-.01em;margin:0 0 6px;color:var(--navy)}
+.entrada>p{margin:0 0 26px;color:var(--mute);font-size:.95rem}
+label{display:block;font-size:.84rem;font-weight:600;color:var(--ink);margin:0 0 6px}
+.campo{margin-bottom:18px}
+input{width:100%;font:inherit;font-size:.96rem;padding:12px 14px;border:1px solid var(--line);
+  border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);transition:border-color .15s ease,box-shadow .15s ease}
+input:focus{outline:0;border-color:var(--navy);box-shadow:0 0 0 3px rgba(22,35,74,.14)}
+button{width:100%;font:inherit;font-weight:600;font-size:.96rem;padding:13px 14px;border:0;cursor:pointer;margin-top:6px;
+  border-radius:var(--radius-sm);background:var(--navy);color:#fff;transition:background .15s ease}
+button:hover{background:var(--navy-deep)}
+.erro{background:#f8e8e6;border-left:3px solid var(--red);color:#7d2420;padding:10px 14px;
+  border-radius:0 8px 8px 0;font-size:.88rem;margin:0 0 20px}
+.rodape{margin:28px 0 0;font-size:.78rem;color:var(--mute)}
+.rodape a{color:var(--navy)}
 
-.cartao{background:rgba(10,18,38,.7);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px 24px;
-  box-shadow:0 24px 48px -24px rgba(0,0,0,.7);position:relative;overflow:hidden}
-.cartao::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;
-  background:linear-gradient(90deg,var(--ok) 0%,var(--gold) 50%,var(--red) 100%)}
-h2{font-size:1.05rem;font-weight:600;margin:0 0 18px;color:#fff}
-label{display:block;font-size:.83rem;font-weight:500;color:var(--mute);margin:0 0 6px}
-.campo{margin-bottom:16px}
-input{width:100%;font:inherit;font-size:.95rem;padding:11px 14px;border:1px solid var(--line);
-  border-radius:var(--radius-sm);background:rgba(255,255,255,.07);color:#fff}
-input:focus{border-color:var(--gold);background:rgba(255,255,255,.11)}
-button{width:100%;font:inherit;font-weight:600;font-size:.95rem;padding:12px 14px;border:0;cursor:pointer;
-  border-radius:var(--radius-sm);background:var(--gold);color:#2b1c00;transition:background .15s ease,color .15s ease}
-button:hover{background:#a86f14;color:#fff}
-.erro{background:rgba(178,58,51,.22);border-left:3px solid var(--red);color:#ffd9d5;padding:10px 14px;
-  border-radius:0 8px 8px 0;font-size:.88rem;margin:0 0 18px}
-.rodape{margin:18px 0 0;font-size:.78rem;color:#9aa5c6}
-
-@media (max-width:760px){
-  body{justify-content:center;padding:24px}
-  body::before{background-position:30% 20%}
-  body::after{background:linear-gradient(180deg,rgba(10,18,38,.25) 0%,rgba(10,18,38,.85) 55%,rgba(10,18,38,.95) 100%)}
-  .marca{text-align:center}
-  .marca p{margin-inline:auto}
-  .rodape{text-align:center}
+@media (max-width:860px){
+  body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .marca{padding:26px 24px 30px;gap:18px}
+  .tese,.tese+p,.pontos{display:none}
+  .painel{justify-content:flex-start;padding-top:36px}
 }
 </style>
 </head>
 <body>
-<div class="coluna">
-  <div class="marca">
-    <h1>SIMPA</h1>
-    <p>Sistema Inteligente de Monitoramento e Predição Acadêmica</p>
+<section class="marca" aria-label="Sobre o SIMPA">
+  <div class="logo">
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect x="1" y="1" width="38" height="38" rx="8" fill="#16234a" stroke="rgba(255,255,255,.28)"/>
+      <rect x="8" y="22" width="5" height="10" rx="1.5" fill="#98a2b8"/>
+      <rect x="17.5" y="15" width="5" height="17" rx="1.5" fill="#fff"/>
+      <rect x="27" y="9" width="5" height="23" rx="1.5" fill="#c4831a"/>
+      <path d="M6 19.5h28" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+    </svg>
+    <b>SIMPA</b>
   </div>
-  <main class="cartao">
-    <h2>Entrar</h2>
-    {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
-    <form method="post" action="/login">
-      <input type="hidden" name="csrf" value="{{ csrf }}">
-      <div class="campo">
-        <label for="login">Login</label>
-        <input id="login" name="login" type="text" value="{{ login }}" required maxlength="100"
-               autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus>
-      </div>
-      <div class="campo">
-        <label for="senha">Senha</label>
-        <input id="senha" name="senha" type="password" required maxlength="256" autocomplete="current-password">
-      </div>
-      <button type="submit">Entrar</button>
-    </form>
-  </main>
-  <p class="rodape">© 2026 Grupo 01. Todos os direitos reservados.<br>SIMPA, MVP versão 2.9.0.64</p>
-</div>
+  <div>
+    <h2 class="tese">Quem pode reprovar ainda dá tempo de ajudar.</h2>
+    <p>Sistema Inteligente de Monitoramento e Predição Acadêmica.</p>
+  </div>
+  <ul class="pontos">
+    <li>Risco de reprovação por falta e por média, calculado a cada ciclo do semestre</li>
+    <li>Cada perfil vê apenas os alunos do seu curso ou das suas turmas</li>
+    <li>Relatórios por aluno e por turma, escritos por IA local</li>
+  </ul>
+</section>
+
+<main class="painel">
+  <div class="coluna">
+    <div class="entrada">
+      <h1>Entrar</h1>
+      <p>Use o login fornecido pela instituição.</p>
+      {% if erro %}<p class="erro" role="alert">{{ erro }}</p>{% endif %}
+      <form method="post" action="/login">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <div class="campo">
+          <label for="login">Login</label>
+          <input id="login" name="login" type="text" value="{{ login }}" required maxlength="100"
+                 autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus>
+        </div>
+        <div class="campo">
+          <label for="senha">Senha</label>
+          <input id="senha" name="senha" type="password" required maxlength="256" autocomplete="current-password">
+        </div>
+        <button type="submit">Entrar</button>
+      </form>
+    </div>
+    <p class="rodape">© 2026 Grupo 01. Todos os direitos reservados.<br>SIMPA, MVP versão 2.9.0.64</p>
+  </div>
+</main>
 </body>
 </html>

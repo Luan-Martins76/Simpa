@@ -5,7 +5,7 @@ from functools import wraps
 from flask import (Blueprint, abort, current_app, g, jsonify, make_response,
                    redirect, render_template, request, session, url_for)
 
-from login.auth import abrir_acesso, autenticar, carregar_usuario
+from login.auth import abrir_acesso, autenticar, carregar_usuario, garantir_coluna_email
 from login.escopo import resolver_escopo
 from login import termo
 
@@ -16,6 +16,7 @@ bp = Blueprint("login", __name__)
 def _preparar_aceite(state):
     conn = abrir_acesso(state.app.config["DB_ACESSO_PATH"])
     try:
+        garantir_coluna_email(conn)
         termo.garantir_tabela(conn)
     finally:
         conn.close()

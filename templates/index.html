@@ -8,6 +8,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+  /* Chrome, Edge e Safari */
+::-webkit-scrollbar {
+  display: none;
+}
+
+/* Firefox */
+html {
+  scrollbar-width: none;
+}
+
+/* Internet Explorer e Edge antigo */
+html {
+  -ms-overflow-style: none;
+}
 :root{
   --navy:#16234a;--navy-deep:#0a1226;--navy-soft:#eef1f9;
   --gold:#c4831a;--gold-soft:#fbf1de;
@@ -27,7 +41,9 @@ body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.55 var(--san
 header.topo{background:linear-gradient(165deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;position:relative}
 header.topo::after{content:"";display:block;height:3px;background:linear-gradient(90deg,var(--ok) 0%,var(--gold) 50%,var(--red) 100%)}
 header.topo .inner{max-width:1120px;margin:0 auto;padding:44px 24px 30px}
-header.topo h1{font-family:var(--serif);font-weight:500;font-size:clamp(1.9rem,4vw,2.5rem);letter-spacing:-.01em;margin:0 0 10px}
+header.topo h1{font-family:var(--serif);font-weight:500;font-size:clamp(1.9rem,4vw,2.5rem);letter-spacing:-.01em;margin:0}
+.brand{display:flex;align-items:center;gap:14px;margin:0 0 12px}
+.brand svg{width:42px;height:42px;flex:none}
 header.topo .sub{color:#b7c0dc;margin:0 0 30px;max-width:56ch;font-size:1rem}
 
 .chips{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid rgba(255,255,255,.14);border-radius:var(--radius);overflow:hidden;background:rgba(255,255,255,.03)}
@@ -44,14 +60,15 @@ header.topo .sub{color:#b7c0dc;margin:0 0 30px;max-width:56ch;font-size:1rem}
 .userbar{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:0 0 26px;font-size:.86rem;color:#b7c0dc}
 .userbar b{color:#fff;font-weight:600}
 .userbar small{display:block;color:#8e99ba;margin-top:1px}
-.userbar button{font:inherit;font-size:.84rem;font-weight:600;color:#e7ebf7;background:transparent;border:1px solid rgba(255,255,255,.28);border-radius:var(--radius-sm);padding:7px 14px;cursor:pointer;transition:background .15s ease}
-.userbar button:hover{background:rgba(255,255,255,.1)}
+.userbar #quem{margin-right:auto}
+.userbar a,.userbar button{font:inherit;text-decoration:none;font-size:.84rem;font-weight:600;color:#e7ebf7;background:transparent;border:1px solid rgba(255,255,255,.28);border-radius:var(--radius-sm);padding:7px 14px;cursor:pointer;transition:background .15s ease}
+.userbar a:hover,.userbar button:hover{background:rgba(255,255,255,.1)}
 
 main{max-width:1120px;margin:0 auto;padding:28px 24px 90px}
 
 /* KPIs institucionais */
 .kpisinfo{font-size:.8rem;color:var(--mute);margin:0 0 8px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:22px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:22px}
 .kpi{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
 .kpi b{display:block;font-family:var(--serif);font-weight:500;font-size:1.55rem;letter-spacing:-.01em;color:var(--navy);font-variant-numeric:tabular-nums;margin-bottom:2px}
 .kpi span{font-size:.78rem;color:var(--mute)}
@@ -85,16 +102,29 @@ select{appearance:none;padding-right:34px;background-image:url('data:image/svg+x
 .btn.ghost{border-color:var(--line);color:var(--navy)}
 .btn.ghost:hover:not(:disabled){border-color:var(--navy);background:var(--navy-soft)}
 .btn:disabled{opacity:.4;cursor:default}
-#csv{background:var(--gold);border-color:var(--gold);color:#2b1c00}
-#csv:hover{background:#a86f14;border-color:#a86f14;color:#fff}
+#csv{border-color:var(--line);color:var(--navy)}
+#csv:hover{border-color:var(--navy);background:var(--navy-soft)}
+.btn.solid{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.solid:hover:not(:disabled){background:var(--navy-deep);border-color:var(--navy-deep)}
+.btn.sm{font-size:.84rem;padding:7px 12px}
 
 #ia{background:var(--navy);border-color:var(--navy);color:#fff}
 #ia:hover:not(:disabled){background:var(--navy-deep);border-color:var(--navy-deep)}
 .relia{border:1px solid var(--line);border-left:3px solid var(--navy);background:var(--paper);border-radius:var(--radius);padding:18px 22px;margin:0 0 22px}
 .relia[hidden]{display:none}
-.relia header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
-.relia header b{color:var(--navy)}
+.relia{scroll-margin-top:84px}
+.bar select{max-width:240px}
+.relia header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.relia header b{color:var(--navy);display:block;font-size:1.02rem}
 .relia header small{color:var(--mute)}
+.relia .acoes{display:flex;gap:8px;flex-wrap:wrap}
+.emailform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--navy-soft);border-radius:var(--radius-sm);padding:10px 12px;margin:0 0 14px}
+.emailform label{font-size:.84rem;font-weight:600;color:var(--navy)}
+.emailform input{flex:1;min-width:220px}
+.emailmsg{margin:0 0 14px;font-size:.88rem;padding:9px 12px;border-radius:var(--radius-sm)}
+.emailmsg.ok{background:#e6f3ea;color:#1d5a34}
+.emailmsg.err{background:var(--red-soft);color:#7d2420}
+.relaluno{margin:0 0 14px}
 .relia .corpo{white-space:pre-wrap;line-height:1.65;font-family:var(--serif);font-size:1.02rem}
 .relia .erro{color:var(--red);font-family:var(--sans);font-size:.92rem}
 .relia .espera{color:var(--mute);font-style:italic}
@@ -161,10 +191,19 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
   <div class="inner">
     <div class="userbar">
       <div id="quem" aria-live="polite"></div>
-      <a class="btn" href="/privacidade">Privacidade</a>
+      <a href="/privacidade">Privacidade</a>
       <button type="button" id="sair">Sair</button>
     </div>
-    <h1>SIMPA</h1>
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="8" fill="#16234a" stroke="rgba(255,255,255,.28)"/>
+        <rect x="8" y="22" width="5" height="10" rx="1.5" fill="#98a2b8"/>
+        <rect x="17.5" y="15" width="5" height="17" rx="1.5" fill="#fff"/>
+        <rect x="27" y="9" width="5" height="23" rx="1.5" fill="#c4831a"/>
+        <path d="M6 19.5h28" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
+      </svg>
+      <h1>SIMPA</h1>
+    </div>
     <p class="sub" id="sub">Quem pode reprovar (menos de 75% de frequência ou média abaixo de 6) e ainda dá tempo de agir, com base só no que já aconteceu até o ciclo escolhido. Clique em um aluno para ver o que pesou no score.</p>
     <div class="chips" id="chips"></div>
   </div>
@@ -208,7 +247,20 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
 </div>
 
 <section class="relia" id="relia" hidden aria-live="polite">
-  <header><b>Relatório da IA</b><span><small id="relmeta"></small> <button type="button" class="btn ghost" id="relfechar">Fechar</button></span></header>
+  <header>
+    <div><b id="reltitulo">Relatório da IA</b><small id="relmeta"></small></div>
+    <div class="acoes">
+      <button type="button" class="btn ghost sm" id="relemail" hidden>Enviar por e-mail</button>
+      <button type="button" class="btn ghost sm" id="relfechar">Fechar</button>
+    </div>
+  </header>
+  <form class="emailform" id="emailform" hidden>
+    <label for="emaildest">Enviar para</label>
+    <input type="email" id="emaildest" required maxlength="254" autocomplete="email" placeholder="nome@instituicao.edu.br">
+    <button type="submit" class="btn solid sm" id="emailenviar">Enviar</button>
+    <button type="button" class="btn ghost sm" id="emailcancel">Cancelar</button>
+  </form>
+  <p class="emailmsg" id="emailmsg" role="status" hidden></p>
   <div class="corpo" id="relcorpo"></div>
   <footer>Texto gerado por IA local (Ollama) a partir de um resumo dos dados filtrados na tela. Pode conter imprecisões: confira os números na tabela.</footer>
 </section>
@@ -459,33 +511,67 @@ function render(d){
     const diag=r.diagnostico?`<div class="diag"><b>Hipótese de causa provável:</b> ${esc(r.diagnostico)}${destaque(mats)}<small>Heurística a partir dos padrões numéricos — não substitui conversa com o aluno ou consulta à secretaria.</small></div>`:"";
     return `<tr class="row" tabindex="0"><td class="n">${d.inicio+i+1}</td><td>${esc(r.nome)}<br><small>${esc(r.curso_nome.replaceAll("_"," "))}, ${r.periodo}º período</small></td>
       <td>${meter(r.score,k)}${r.score.toFixed(2)} <small>${l}${r.reprovacao_certa?" · já reprovado":""}</small></td><td>${esc(r.motivo_principal)}</td></tr>
-      <tr class="det" hidden><td></td><td colspan="3">${diag}${al}${fat}${mt}</td></tr>`}).join("")
+      <tr class="det" hidden><td></td><td colspan="3"><div class="relaluno"><button type="button" class="btn ghost sm rel-aluno" data-id="${r.id_aluno}" data-nome="${esc(r.nome)}"${gerando?" disabled":""}>Gerar relatório deste aluno</button></div>${diag}${al}${fat}${mt}</td></tr>`}).join("")
     :'<tr><td colspan="4">Nenhum aluno encontrado com esses filtros.</td></tr>';
   $("#info").textContent=`Página ${d.pagina} de ${d.paginas}`;
   $("#ant").disabled=d.pagina<=1;$("#prox").disabled=d.pagina>=d.paginas;
 }
 
-// Relatório conversacional: manda os filtros atuais (mesma seleção do CSV) e mostra o texto devolvido.
-$("#ia").onclick=async()=>{
-  const btn=$("#ia"),box=$("#relia"),corpo=$("#relcorpo");
-  btn.disabled=true;btn.textContent="Gerando relatório...";
-  box.hidden=false;$("#relmeta").textContent="";
-  corpo.innerHTML='<span class="espera">A IA está analisando os dados. Isso pode levar alguns segundos...</span>';
-  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+// Relatórios com IA (geral ou de um aluno). O servidor guarda o texto e devolve um id: o botão de
+// e-mail manda só esse id, nunca o texto.
+let relId=null,gerando=false;
+function msgEmail(txt,tipo){const m=$("#emailmsg");m.hidden=!txt;m.textContent=txt||"";m.className="emailmsg "+(tipo||"")}
+function travarBotoesIA(on){gerando=on;document.querySelectorAll("#ia,.rel-aluno").forEach(b=>b.disabled=on)}
+
+async function gerarRelatorio(url,titulo){
+  if(gerando)return;
+  const geral=$("#ia"),rotulo=geral.textContent;
+  travarBotoesIA(true);geral.textContent="Gerando relatório...";
+  relId=null;$("#relemail").hidden=true;$("#emailform").hidden=true;msgEmail("");
+  $("#reltitulo").textContent=titulo;$("#relmeta").textContent="";
+  $("#relia").hidden=false;
+  $("#relcorpo").innerHTML='<span class="espera">A IA está analisando os dados. Isso pode levar alguns segundos...</span>';
+  $("#relia").scrollIntoView({behavior:"smooth",block:"nearest"});
   try{
-    const r=await fetch("/api/relatorio?"+qs(),{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf,Accept:"application/json"}});
+    const r=await fetch(url,{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf,Accept:"application/json"}});
     if(r.status===401){location.href="/login";return}
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.erro||"Erro ao gerar o relatório (HTTP "+r.status+").");
-    corpo.textContent=d.relatorio;                    // textContent: nada que a IA escreva vira HTML
-    $("#relmeta").textContent=`${d.total.toLocaleString("pt-BR")} alunos · modelo ${d.modelo}`;
+    $("#relcorpo").textContent=d.relatorio;           // textContent: nada que a IA escreva vira HTML
+    $("#relmeta").textContent=(d.total?d.total.toLocaleString("pt-BR")+" alunos · ":"")+"modelo "+d.modelo;
+    relId=d.id;$("#relemail").hidden=!relId;
   }catch(e){
-    corpo.innerHTML='<span class="erro">'+esc(e.message)+'</span>';
+    $("#relcorpo").innerHTML='<span class="erro">'+esc(e.message)+'</span>';
   }finally{
-    btn.disabled=false;btn.textContent="Gerar relatório com IA";
+    geral.textContent=rotulo;travarBotoesIA(false);
   }
-};
+}
+$("#ia").onclick=()=>gerarRelatorio("/api/relatorio?"+qs(),"Relatório da IA");
 $("#relfechar").onclick=()=>{$("#relia").hidden=true};
+
+$("#relemail").onclick=()=>{
+  msgEmail("");
+  if(!eu.email_ativo){msgEmail("O envio de e-mail ainda não foi configurado neste servidor. Peça ao administrador para definir o servidor SMTP.","err");return}
+  const f=$("#emailform");f.hidden=false;
+  const inp=$("#emaildest");if(!inp.value)inp.value=eu.email||"";
+  inp.focus();
+};
+$("#emailcancel").onclick=()=>{$("#emailform").hidden=true};
+$("#emailform").onsubmit=async e=>{
+  e.preventDefault();
+  const btn=$("#emailenviar"),dest=$("#emaildest").value.trim();
+  btn.disabled=true;btn.textContent="Enviando...";msgEmail("");
+  try{
+    const r=await fetch("/api/relatorio/email",{method:"POST",credentials:"same-origin",
+      headers:{"X-CSRF-Token":eu.csrf,"Content-Type":"application/json",Accept:"application/json"},
+      body:JSON.stringify({id:relId,email:dest})});
+    if(r.status===401){location.href="/login";return}
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(d.erro||"Não consegui enviar o e-mail (HTTP "+r.status+").");
+    eu.email=d.email;$("#emailform").hidden=true;msgEmail("Relatório enviado para "+d.email+".","ok");
+  }catch(err){msgEmail(err.message,"err")}
+  finally{btn.disabled=false;btn.textContent="Enviar"}
+};
 
 const ir=()=>{st.pagina=1;carregar()};
 $("#chips").onclick=e=>{const b=e.target.closest(".chip");if(b){st.cls=b.dataset.cls;ir()}};
@@ -501,7 +587,10 @@ $("#vmat").onclick=()=>{
 };
 $("#ant").onclick=()=>{st.pagina--;carregar()};
 $("#prox").onclick=()=>{st.pagina++;carregar()};
-const alt=e=>{const tr=e.target.closest("tr.row");if(tr)tr.nextElementSibling.hidden=!tr.nextElementSibling.hidden};
+const alt=e=>{
+  const rb=e.target.closest(".rel-aluno");
+  if(rb){gerarRelatorio("/api/relatorio/aluno?"+pesosParam(new URLSearchParams({id:rb.dataset.id,ciclo:st.ciclo})),"Relatório de "+rb.dataset.nome);return}
+  const tr=e.target.closest("tr.row");if(tr)tr.nextElementSibling.hidden=!tr.nextElementSibling.hidden};
 $("#corpo").onclick=alt;
 $("#corpo").onkeydown=e=>{if(e.key==="Enter")alt(e)};
 $("#pesos").onclick=e=>{

@@ -250,3 +250,18 @@ Depois de mudar dados ou regras de geração, apague os `.db` em `dados_prototip
 - Calibrar os pesos e os parâmetros do modelo com a secretaria e dados reais.
 - Trocar o gerador de dados sintéticos pela integração com o cadastro real.
 - Rodar o backtest no fim de cada período para medir a qualidade da previsão.
+
+## Relatório individual e envio por e-mail
+
+- **Relatório por aluno:** na tabela, clique em um aluno e use **Gerar relatório deste aluno**. O aluno só é
+  encontrado dentro do escopo de quem está logado (fora dele a API responde 404).
+- **Enviar por e-mail:** depois de gerar qualquer relatório (geral ou individual), o botão **Enviar por e-mail**
+  abre um campo já preenchido com o e-mail da conta; o endereço usado fica salvo na conta para os próximos envios.
+  O front manda só o id do relatório (o texto fica no servidor), há limite de 5 envios por minuto por usuário.
+- **Configuração (variáveis de ambiente):** `SIMPA_SMTP_HOST`, `SIMPA_SMTP_PORT` (587), `SIMPA_SMTP_SEGURANCA`
+  (`starttls` | `ssl` | `nenhuma`), `SIMPA_SMTP_USER`, `SIMPA_SMTP_SENHA`, `SIMPA_SMTP_REMETENTE`.
+  No Gmail use uma *senha de app* (`smtp.gmail.com`, porta 587).
+- **Teste sem servidor:** `SIMPA_EMAIL_MODO=arquivo` grava o e-mail como `.eml` em `emails_enviados/`.
+- Bancos `acesso.db` antigos são atualizados sozinhos (coluna `email` criada na subida do servidor).
+- **E-mail do usuário de demonstração:** ao recriar os bancos, `SIMPA_DEV_EMAIL=seu@email.com python -m dados_prototipo.gerar_simpa_db`
+  já deixa o usuário `dev` com esse e-mail. Com o banco já criado, basta digitar o e-mail uma vez no botão de envio.

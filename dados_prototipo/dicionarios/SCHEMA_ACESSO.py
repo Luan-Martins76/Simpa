@@ -27,6 +27,7 @@ CREATE TABLE usuario_sistema (
     login TEXT NOT NULL UNIQUE,
     senha_hash TEXT NOT NULL,
     nome TEXT NOT NULL,
+    email TEXT,                                                  -- destino dos relatórios por e-mail (opcional)
     perfil TEXT NOT NULL CHECK (perfil IN (
         'admin', 'reitor_geral', 'reitor_setor',
         'secretario', 'coordenador', 'professor'

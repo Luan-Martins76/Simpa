@@ -74,7 +74,10 @@ def gerar_acesso():
             )
 
     # Acessos globais
-    _inserir_usuario(cur, "dev", "dev de extremo sucesso", "admin")
+    id_dev = _inserir_usuario(cur, "dev", "dev de extremo sucesso", "admin")
+    email_dev = os.environ.get("SIMPA_DEV_EMAIL", "").strip()   # e-mail real que recebe os relatórios do usuário dev
+    if email_dev:
+        cur.execute("UPDATE usuario_sistema SET email = ? WHERE id_usuario = ?", (email_dev, id_dev))
     _inserir_usuario(cur, "reitor_geral", "Reitor Geral", "reitor_geral")
 
     # Reitor de cada setor (login = chave definida no desenho, ex.: reitor_saude)

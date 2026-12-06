@@ -610,6 +610,7 @@ def filtros_visiveis(db_path, cursos=None, codigo_docente=None):
 def serializar(r, turmas):
     """Resultado -> dict JSON do front (materias com nome da disciplina/docente)."""
     return {
+        "id_aluno": r["id_aluno"],
         "nome": r["nome"], "curso": r["curso"], "curso_nome": r["curso_nome"], "periodo": r["periodo"],
         "score": r["score"], "classificacao": r["classificacao"], "cor": r["cor"],
         "motivo_principal": r["motivo_principal"], "fatores": r["fatores"],

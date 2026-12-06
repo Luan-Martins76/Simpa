@@ -18,18 +18,65 @@ import io
 import os
 import secrets
 import threading
+import time
+from collections import OrderedDict
 from datetime import timedelta
 
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 
 from dados_prototipo.config import DB_ACESSO_PATH, DB_DADOS_PATH
+from envio import correio
 from ia import relatorio_ia
+from login.auth import abrir_acesso, salvar_email
 from login.escopo import ROTULO_PERFIL
 from login.rotas import bp as login_bp, csrf_ok, csrf_token, login_obrigatorio
 from predicao import simpa_predicao as predicao
 
 POR_PAGINA = 10 #paginação, na minha cabeça 50 era um numero bom, professor disse 10... Então é 10 o Senior e ele é eu não kkkk
 _ia_ocupada = threading.Lock()   # uma geração de relatório por vez (o Ollama local é lento)
+
+# Relatórios gerados ficam um tempo na memória, presos a quem os gerou, só para o botão "Enviar por
+# e-mail" mandar EXATAMENTE o que a IA escreveu (o front manda só o id, nunca o texto: ninguém usa
+# o servidor para enviar texto livre). Somem sozinhos e quando o servidor reinicia.
+_RELATORIOS_TTL = 60 * 60
+_RELATORIOS_MAX = 300
+_relatorios = OrderedDict()
+_relatorios_lock = threading.Lock()
+_envios = {}                      # id_usuario -> instantes dos últimos envios (limite por minuto)
+ENVIOS_POR_MINUTO = 5
+
+
+def _guardar_relatorio(id_usuario, titulo, subtitulo, texto):
+    agora = time.time()
+    rid = secrets.token_urlsafe(16)
+    with _relatorios_lock:
+        for k in [k for k, v in _relatorios.items() if agora - v["ts"] > _RELATORIOS_TTL]:
+            del _relatorios[k]
+        while len(_relatorios) >= _RELATORIOS_MAX:
+            _relatorios.popitem(last=False)
+        _relatorios[rid] = {"uid": id_usuario, "titulo": titulo, "subtitulo": subtitulo,
+                            "texto": texto, "ts": agora}
+    return rid
+
+
+def _achar_relatorio(rid, id_usuario):
+    with _relatorios_lock:
+        r = _relatorios.get(rid)
+    if r and r["uid"] == id_usuario and time.time() - r["ts"] <= _RELATORIOS_TTL:
+        return r
+    return None
+
+
+def _limite_envio(id_usuario):
+    agora = time.time()
+    with _relatorios_lock:
+        recentes = [t for t in _envios.get(id_usuario, []) if agora - t < 60]
+        if len(recentes) >= ENVIOS_POR_MINUTO:
+            _envios[id_usuario] = recentes
+            return False
+        recentes.append(agora)
+        _envios[id_usuario] = recentes
+    return True
 
 
 def criar_app():
@@ -60,10 +107,6 @@ def criar_app():
         resp.headers.setdefault("X-Frame-Options", "DENY")
         return resp
 
-    @app.get("/fundo-login.jpg")
-    def fundo_login():
-        return send_from_directory(os.path.join(app.root_path, "static"), "morcego.jpg")
-    
     # ---- seleção de dados já dentro do escopo do usuário ------------------------------------
     def ciclo_pedido():
         """Ciclo do semestre que o usuário quer ver (1 a 3). Valor inválido cai no padrão."""
@@ -103,6 +146,7 @@ def criar_app():
                        perfil_rotulo=ROTULO_PERFIL.get(u.perfil, u.perfil),
                        escopo=e.descricao, professor=e.e_professor,
                        financeiro=e.ve_financeiro, csrf=csrf_token(),
+                       email=u.email, email_ativo=correio.configurado(),
                        ciclos=predicao.N_CICLOS, ciclo_padrao=predicao.CICLO_PADRAO)
 
     @app.get("/api/filtros")
@@ -187,9 +231,70 @@ def criar_app():
                 texto = relatorio_ia.gerar_relatorio(resumo)
             except relatorio_ia.IAIndisponivel as e:
                 return jsonify(erro=str(e)), 503
-            return jsonify(relatorio=texto, modelo=relatorio_ia.OLLAMA_MODELO, total=len(itens))
+            rid = _guardar_relatorio(g.usuario.id_usuario, "Relatório de risco acadêmico",
+                                     f"{g.escopo.descricao} · {'; '.join(filtros)}", texto)
+            return jsonify(relatorio=texto, modelo=relatorio_ia.OLLAMA_MODELO, total=len(itens), id=rid)
         finally:
             _ia_ocupada.release()
+
+    @app.post("/api/relatorio/aluno")
+    @login_obrigatorio(api=True)
+    def api_relatorio_aluno():
+        """Relatório individual. O aluno é procurado SÓ dentro do escopo do usuário: fora dele, 404
+        (mesma resposta de um id que não existe, para não revelar que o aluno existe)."""
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        id_aluno = request.args.get("id", type=int)
+        pesos = predicao.ler_pesos(request.args.get("pesos"))
+        todos, _ = visao(pesos)
+        r = next((x for x in todos if x["id_aluno"] == id_aluno), None) if id_aluno is not None else None
+        if r is None:
+            return jsonify(erro="Aluno não encontrado."), 404
+        if not _ia_ocupada.acquire(blocking=False):
+            return jsonify(erro="Já há um relatório sendo gerado. Aguarde alguns segundos."), 429
+        try:
+            turmas = predicao.obter_dados(DB_DADOS_PATH).turmas
+            aluno = predicao.serializar(r, turmas)
+            resumo = relatorio_ia.montar_resumo_aluno(aluno, g.escopo.descricao, ciclo_pedido(), predicao.N_CICLOS)
+            try:
+                texto = relatorio_ia.gerar_relatorio_aluno(resumo)
+            except relatorio_ia.IAIndisponivel as e:
+                return jsonify(erro=str(e)), 503
+            rid = _guardar_relatorio(
+                g.usuario.id_usuario, f"Relatório individual: {aluno['nome']}",
+                f"{aluno['curso_nome'].replace('_', ' ')}, {aluno['periodo']}º período · ciclo {ciclo_pedido()} de {predicao.N_CICLOS}",
+                texto)
+            return jsonify(relatorio=texto, modelo=relatorio_ia.OLLAMA_MODELO, id=rid,
+                           titulo=f"Relatório de {aluno['nome']}")
+        finally:
+            _ia_ocupada.release()
+
+    @app.post("/api/relatorio/email")
+    @login_obrigatorio(api=True)
+    def api_relatorio_email():
+        """Envia por e-mail um relatório que ESTE usuário gerou. Corpo JSON: {id, email}."""
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        corpo = request.get_json(silent=True) or {}
+        rel = _achar_relatorio(str(corpo.get("id", "")), g.usuario.id_usuario)
+        if rel is None:
+            return jsonify(erro="Esse relatório expirou. Gere o relatório de novo para enviá-lo."), 404
+        destino = str(corpo.get("email") or g.usuario.email or "").strip()
+        if not correio.email_valido(destino):
+            return jsonify(erro="Informe um e-mail válido."), 400
+        if not _limite_envio(g.usuario.id_usuario):
+            return jsonify(erro="Muitos envios seguidos. Aguarde um minuto e tente de novo."), 429
+        try:
+            correio.enviar_relatorio(destino, rel["titulo"], rel["subtitulo"], rel["texto"])
+        except correio.EnvioIndisponivel as e:
+            return jsonify(erro=str(e)), 503
+        if destino != g.usuario.email:      # lembra o endereço para o próximo envio
+            conn = abrir_acesso(DB_ACESSO_PATH)
+            try:
+                salvar_email(conn, g.usuario.id_usuario, destino)
+            finally:
+                conn.close()
+        return jsonify(ok=True, email=destino)
 
     return app
 
