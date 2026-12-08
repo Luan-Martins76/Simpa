@@ -23,3 +23,4 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))            # dados_prototi
 BANCO_DIR = os.path.join(BASE_DIR, "banco_dados")
 DB_DADOS_PATH = os.path.join(BANCO_DIR, "dados.db")    # dados acadêmicos (predição)
 DB_ACESSO_PATH = os.path.join(BANCO_DIR, "acesso.db")  # login, perfis e permissões
+DB_ACOMPANHAMENTO_PATH = os.path.join(BANCO_DIR, "acompanhamento.db")  # acompanhamento da coordenação e prioridades (criado sozinho)

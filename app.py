@@ -24,7 +24,8 @@ from datetime import timedelta
 
 from flask import Flask, Response, g, jsonify, request, send_from_directory
 
-from dados_prototipo.config import DB_ACESSO_PATH, DB_DADOS_PATH
+from acompanhamento import repo as acomp
+from dados_prototipo.config import DB_ACESSO_PATH, DB_ACOMPANHAMENTO_PATH, DB_DADOS_PATH
 from envio import correio
 from ia import relatorio_ia
 from login.auth import abrir_acesso, salvar_email
@@ -44,6 +45,13 @@ _relatorios = OrderedDict()
 _relatorios_lock = threading.Lock()
 _envios = {}                      # id_usuario -> instantes dos últimos envios (limite por minuto)
 ENVIOS_POR_MINUTO = 5
+TEXTO_EMAIL_MAX = 20000
+
+# Quem pode REGISTRAR acompanhamento: coordenação para cima (sempre só dentro do escopo de cada um).
+# O professor não registra: ele só vê uma fita e pode SINALIZAR prioridade para a coordenação/secretaria.
+PERFIS_REGISTRAM = {"coordenador", "secretario", "reitor_setor", "reitor_geral", "admin"}
+ROTULO_PROFESSOR = {"em_andamento": "Em andamento", "resolvido": "Acompanhado", "nao_resolvido": "Acompanhado"}
+LIMIAR_TENDENCIA = 0.10    # variação de score entre ciclos que conta como melhora/piora
 
 
 def _guardar_relatorio(id_usuario, titulo, subtitulo, texto):
@@ -97,6 +105,7 @@ def criar_app():
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     )
     app.register_blueprint(login_bp)
+    acomp.garantir_tabelas(DB_ACOMPANHAMENTO_PATH)
 
     @app.after_request
     def sem_cache(resp):
@@ -129,8 +138,88 @@ def criar_app():
                 if (not q or q in r["nome"].lower())
                 and (not curso or r["curso"] == curso)
                 and (mat is None or any(m[0] == mat for m in r["materias"]))]
+        filtro_acomp = request.args.get("acomp", "")
+        if filtro_acomp and not g.escopo.e_professor:       # o filtro é da coordenação
+            if filtro_acomp == "prioridade":
+                marcados = acomp.ids_com_prioridade(DB_ACOMPANHAMENTO_PATH)
+                base = [r for r in base if r["id_aluno"] in marcados]
+            elif filtro_acomp == "sem":
+                feitos = acomp.ids_acompanhados(DB_ACOMPANHAMENTO_PATH)
+                base = [r for r in base if r["id_aluno"] not in feitos]
         itens = [r for r in base if not cls or r["classificacao"] == cls]
         return pesos, financeiro, base, itens
+
+    # ---- evolução entre ciclos ----------------------------------------------------------------
+    def evolucao(pesos, ids, ate_ciclo):
+        """{id_aluno: [{ciclo, score, classificacao}]} do ciclo 1 até o escolhido (nada do futuro)."""
+        quer, e = set(ids), g.escopo
+        saida = {i: [] for i in quer}
+        for c in range(1, ate_ciclo + 1):
+            res, _ = predicao.resultados_visiveis(DB_DADOS_PATH, pesos, e.cursos_ou_none, e.codigo_docente, c)
+            for r in res:
+                if r["id_aluno"] in quer:
+                    saida[r["id_aluno"]].append({"ciclo": c, "score": r["score"], "classificacao": r["classificacao"]})
+        return saida
+
+    def tendencia(pontos):
+        """Etiqueta comparando o ciclo atual com o anterior. None se não houver os dois."""
+        if len(pontos) < 2:
+            return None
+        ant, atu = pontos[-2], pontos[-1]
+        if ant["classificacao"] == "risco critico" and atu["classificacao"] != "risco critico":
+            return {"chave": "saiu", "rotulo": "saiu do risco crítico"}
+        if ant["classificacao"] != "risco critico" and atu["classificacao"] == "risco critico":
+            return {"chave": "entrou", "rotulo": "entrou em risco crítico"}
+        d = atu["score"] - ant["score"]
+        if d >= LIMIAR_TENDENCIA:
+            return {"chave": "piorou", "rotulo": "piorou"}
+        if d <= -LIMIAR_TENDENCIA:
+            return {"chave": "melhorou", "rotulo": "melhorou"}
+        return {"chave": "estavel", "rotulo": "estável"}
+
+    def kpi_evolucao(pesos, base, ciclo):
+        """Dos alunos em risco crítico no ciclo anterior (dentro da MESMA seleção), quantos saíram."""
+        if ciclo < 2:
+            return None
+        e = g.escopo
+        ant, _ = predicao.resultados_visiveis(DB_DADOS_PATH, pesos, e.cursos_ou_none, e.codigo_docente, ciclo - 1)
+        crit_antes = {r["id_aluno"] for r in ant if r["classificacao"] == "risco critico"}
+        antes = [r for r in base if r["id_aluno"] in crit_antes]
+        sairam = sum(r["classificacao"] != "risco critico" for r in antes)
+        entraram = sum(r["classificacao"] == "risco critico" for r in base if r["id_aluno"] not in crit_antes)
+        return {"ciclo_anterior": ciclo - 1, "criticos_antes": len(antes), "sairam": sairam, "entraram": entraram}
+
+    # ---- acompanhamento / prioridade ------------------------------------------------------------
+    def e_coordenacao():
+        return g.usuario.perfil in PERFIS_REGISTRAM
+
+    def aluno_no_escopo(id_aluno):
+        """Só devolve o aluno se ele está dentro do escopo de quem pede (senão None -> 404)."""
+        todos, _ = visao(dict(predicao.PESOS_PADRAO))
+        return next((r for r in todos if r["id_aluno"] == id_aluno), None)
+
+    def resumo_acomp(ids):
+        """{id_aluno: dict} para as fitas da lista. Professor recebe só rótulos genéricos."""
+        ultimo = acomp.ultimo_por_aluno(DB_ACOMPANHAMENTO_PATH, ids)
+        saida = {}
+        if e_coordenacao():
+            prio = acomp.prioridades(DB_ACOMPANHAMENTO_PATH, ids)
+            for i in ids:
+                u, p = ultimo.get(i), prio.get(i, [])
+                saida[i] = {"estado": u["estado"] if u else None,
+                            "rotulo": acomp.ESTADOS[u["estado"]] if u else None,
+                            "quando": u["criado_em"] if u else None,
+                            "prioridade": len(p),
+                            "prioridade_rotulo": ("Prioridade" + (f" ({len(p)})" if len(p) > 1 else "")) if p else None}
+        else:
+            minhas = acomp.sinalizado_por(DB_ACOMPANHAMENTO_PATH, ids, g.usuario.login)
+            for i in ids:
+                u = ultimo.get(i)
+                saida[i] = {"estado": ("em_andamento" if u["estado"] == "em_andamento" else "acompanhado") if u else None,
+                            "rotulo": ROTULO_PROFESSOR[u["estado"]] if u else None, "quando": None,
+                            "prioridade": int(i in minhas),
+                            "prioridade_rotulo": "Sinalizado por você" if i in minhas else None}
+        return saida
 
     # páginas e API 
     @app.get("/")
@@ -168,13 +257,21 @@ def criar_app():
         for r in base:
             contagem[r["classificacao"]] += 1
         turmas = predicao.obter_dados(DB_DADOS_PATH).turmas
+        pagina_itens = [predicao.serializar(r, turmas) for r in itens[ini:ini + POR_PAGINA]]
+        ids = [r["id_aluno"] for r in pagina_itens]
+        fitas, evol = resumo_acomp(ids), evolucao(pesos, ids, ciclo_pedido())
+        for r in pagina_itens:
+            r["acomp"] = fitas[r["id_aluno"]]
+            r["evolucao"] = evol[r["id_aluno"]]
+            r["tendencia"] = tendencia(evol[r["id_aluno"]])
         return jsonify(
             total=len(base), contagem=contagem, ciclo=ciclo_pedido(),
             pesos=predicao.pesos_efetivos(pesos, financeiro),
             visao={"financeiro": financeiro},
             pagina=pagina, paginas=paginas, inicio=ini,
-            itens=[predicao.serializar(r, turmas) for r in itens[ini:ini + POR_PAGINA]],
+            itens=pagina_itens,
             kpis=predicao.calcular_kpis(base, financeiro),
+            evolucao=kpi_evolucao(pesos, base, ciclo_pedido()),
         )
 
     @app.get("/api/agrupado")
@@ -255,7 +352,12 @@ def criar_app():
         try:
             turmas = predicao.obter_dados(DB_DADOS_PATH).turmas
             aluno = predicao.serializar(r, turmas)
-            resumo = relatorio_ia.montar_resumo_aluno(aluno, g.escopo.descricao, ciclo_pedido(), predicao.N_CICLOS)
+            hist = ([{"rotulo": h["rotulo"], "criado_em": h["criado_em"], "ciclo": h["ciclo"]} for h in
+                     [{**x, "rotulo": acomp.ESTADOS[x["estado"]]} for x in acomp.historico(DB_ACOMPANHAMENTO_PATH, id_aluno)]]
+                    if e_coordenacao() else None)       # só estados; a observação livre nunca vai para a IA
+            resumo = relatorio_ia.montar_resumo_aluno(
+                aluno, g.escopo.descricao, ciclo_pedido(), predicao.N_CICLOS,
+                evolucao(pesos, [id_aluno], ciclo_pedido())[id_aluno], hist)
             try:
                 texto = relatorio_ia.gerar_relatorio_aluno(resumo)
             except relatorio_ia.IAIndisponivel as e:
@@ -284,8 +386,18 @@ def criar_app():
             return jsonify(erro="Informe um e-mail válido."), 400
         if not _limite_envio(g.usuario.id_usuario):
             return jsonify(erro="Muitos envios seguidos. Aguarde um minuto e tente de novo."), 429
+        # O usuário pode ter editado o texto antes de enviar. Continua exigindo um relatório gerado por
+        # ele (id) e limita o tamanho; o e-mail avisa no rodapé que o texto foi editado.
+        texto, revisado_por = rel["texto"], None
+        editado = corpo.get("texto")
+        if isinstance(editado, str) and editado.strip():
+            editado = editado.strip()
+            if len(editado) > TEXTO_EMAIL_MAX:
+                return jsonify(erro=f"O texto passa de {TEXTO_EMAIL_MAX:,} caracteres.".replace(",", ".")), 400
+            if editado != rel["texto"].strip():
+                texto, revisado_por = editado, g.usuario.nome
         try:
-            correio.enviar_relatorio(destino, rel["titulo"], rel["subtitulo"], rel["texto"])
+            correio.enviar_relatorio(destino, rel["titulo"], rel["subtitulo"], texto, revisado_por)
         except correio.EnvioIndisponivel as e:
             return jsonify(erro=str(e)), 503
         if destino != g.usuario.email:      # lembra o endereço para o próximo envio
@@ -295,6 +407,59 @@ def criar_app():
             finally:
                 conn.close()
         return jsonify(ok=True, email=destino)
+
+    @app.get("/api/aluno/<int:id_aluno>/acompanhamento")
+    @login_obrigatorio(api=True)
+    def api_acompanhamento(id_aluno):
+        """Coordenação: histórico completo (com autor) e quem sinalizou. Professor: só a fita genérica."""
+        if aluno_no_escopo(id_aluno) is None:
+            return jsonify(erro="Aluno não encontrado."), 404
+        fita = resumo_acomp([id_aluno])[id_aluno]
+        if not e_coordenacao():
+            return jsonify(pode_registrar=False, pode_sinalizar=True, fita=fita, sinalizado=bool(fita["prioridade"]))
+        hist = [{"estado": h["estado"], "rotulo": acomp.ESTADOS[h["estado"]], "ciclo": h["ciclo"],
+                 "observacao": h["observacao"], "autor": h["autor_nome"],
+                 "autor_perfil": ROTULO_PERFIL.get(h["autor_perfil"], h["autor_perfil"]), "criado_em": h["criado_em"]}
+                for h in acomp.historico(DB_ACOMPANHAMENTO_PATH, id_aluno)]
+        prio = acomp.prioridades(DB_ACOMPANHAMENTO_PATH, [id_aluno]).get(id_aluno, [])
+        return jsonify(pode_registrar=True, pode_sinalizar=False, fita=fita, historico=hist,
+                       prioridades=[{"autor": p["autor_nome"], "criado_em": p["criado_em"]} for p in prio],
+                       obs_max=acomp.OBS_MAX)
+
+    @app.post("/api/aluno/<int:id_aluno>/acompanhamento")
+    @login_obrigatorio(api=True)
+    def api_registrar_acompanhamento(id_aluno):
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        if not e_coordenacao():
+            return jsonify(erro="Seu perfil não registra acompanhamento."), 403
+        if aluno_no_escopo(id_aluno) is None:
+            return jsonify(erro="Aluno não encontrado."), 404
+        corpo = request.get_json(silent=True) or {}
+        estado, obs = corpo.get("estado"), corpo.get("observacao") or ""
+        if estado not in acomp.ESTADOS:
+            return jsonify(erro="Escolha o estado do acompanhamento."), 400
+        if not isinstance(obs, str) or len(obs) > acomp.OBS_MAX:
+            return jsonify(erro=f"A observação passa de {acomp.OBS_MAX} caracteres."), 400
+        acomp.registrar(DB_ACOMPANHAMENTO_PATH, id_aluno, ciclo_pedido(), estado, obs,
+                        {"login": g.usuario.login, "nome": g.usuario.nome, "perfil": g.usuario.perfil})
+        return jsonify(ok=True)
+
+    @app.post("/api/aluno/<int:id_aluno>/prioridade")
+    @login_obrigatorio(api=True)
+    def api_prioridade(id_aluno):
+        """O professor marca/desmarca prioridade de um aluno das turmas dele. Corpo JSON: {ativa: bool}."""
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        if not g.escopo.e_professor:
+            return jsonify(erro="Só o professor sinaliza prioridade."), 403
+        if aluno_no_escopo(id_aluno) is None:
+            return jsonify(erro="Aluno não encontrado."), 404
+        if (request.get_json(silent=True) or {}).get("ativa"):
+            acomp.sinalizar(DB_ACOMPANHAMENTO_PATH, id_aluno, g.usuario.login, g.usuario.nome)
+        else:
+            acomp.remover_sinalizacao(DB_ACOMPANHAMENTO_PATH, id_aluno, g.usuario.login)
+        return jsonify(ok=True, fita=resumo_acomp([id_aluno])[id_aluno])
 
     return app
 

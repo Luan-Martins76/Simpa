@@ -5,3 +5,5 @@ acesso.db
 dados.db
 venv/
 .venv/emails_enviados/
+
+acompanhamento.db

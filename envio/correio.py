@@ -57,10 +57,11 @@ def _html(titulo, subtitulo, texto, rodape):
 </table></td></tr></table></body></html>"""
 
 
-def montar_mensagem(destino, titulo, subtitulo, texto, remetente):
-    rodape = ("Relatório gerado por IA a partir dos dados do SIMPA; pode conter imprecisões e as causas "
-              "são hipóteses a confirmar. Contém dados pessoais de alunos (LGPD): não encaminhe nem "
-              "armazene fora dos canais da instituição.")
+def montar_mensagem(destino, titulo, subtitulo, texto, remetente, revisado_por=None):
+    origem = ("Relatório gerado por IA a partir dos dados do SIMPA e editado por " + _linha(revisado_por) + "; "
+              if revisado_por else "Relatório gerado por IA a partir dos dados do SIMPA; ")
+    rodape = (origem + "pode conter imprecisões e as causas são hipóteses a confirmar. Contém dados pessoais "
+              "de alunos (LGPD): não encaminhe nem armazene fora dos canais da instituição.")
     msg = EmailMessage()
     msg["Subject"] = _linha(titulo)[:200]
     msg["From"] = remetente
@@ -71,7 +72,7 @@ def montar_mensagem(destino, titulo, subtitulo, texto, remetente):
     return msg
 
 
-def enviar_relatorio(destino, titulo, subtitulo, texto):
+def enviar_relatorio(destino, titulo, subtitulo, texto, revisado_por=None):
     """Envia (ou grava .eml no modo de teste). Levanta EnvioIndisponivel com mensagem amigável."""
     if not email_valido(destino):
         raise EnvioIndisponivel("Informe um e-mail válido.")
@@ -81,7 +82,7 @@ def enviar_relatorio(destino, titulo, subtitulo, texto):
 
     usuario = os.environ.get("SIMPA_SMTP_USER", "")
     remetente = os.environ.get("SIMPA_SMTP_REMETENTE") or usuario or "simpa@localhost"
-    msg = montar_mensagem(destino, titulo, subtitulo, texto, formataddr(("SIMPA", remetente)))
+    msg = montar_mensagem(destino, titulo, subtitulo, texto, formataddr(("SIMPA", remetente)), revisado_por)
 
     if os.environ.get("SIMPA_EMAIL_MODO") == "arquivo":
         PASTA_TESTE.mkdir(exist_ok=True)

@@ -265,3 +265,16 @@ Depois de mudar dados ou regras de geração, apague os `.db` em `dados_prototip
 - Bancos `acesso.db` antigos são atualizados sozinhos (coluna `email` criada na subida do servidor).
 - **E-mail do usuário de demonstração:** ao recriar os bancos, `SIMPA_DEV_EMAIL=seu@email.com python -m dados_prototipo.gerar_simpa_db`
   já deixa o usuário `dev` com esse e-mail. Com o banco já criado, basta digitar o e-mail uma vez no botão de envio.
+
+## Evolução por ciclo e acompanhamento
+
+- **Evolução (automática, sem trabalho para ninguém):** cada aluno mostra o score do ciclo 1 até o ciclo escolhido e uma
+  etiqueta (*melhorou*, *piorou*, *estável*, *saiu do risco crítico*, *entrou em risco crítico*; limiar de 0,10 de score).
+  Um indicador no topo mostra quantos dos críticos do ciclo anterior saíram do risco. Mede mudança, não prova causa.
+- **Acompanhamento (opcional):** coordenador, secretário, reitor de setor, reitor geral e admin, dentro do escopo de cada um,
+  registram *em andamento*, *acompanhado, resolvido* ou *acompanhado, não resolvido* + observação livre (até 500 caracteres),
+  com autor e data visíveis. O histórico nunca é sobrescrito.
+- **Professor:** vê só uma fita ("Em andamento" ou "Acompanhado", sem observação nem autor) e pode **sinalizar prioridade**
+  de um aluno das suas turmas. A sinalização some quando a coordenação registra algo depois dela.
+- **Onde fica:** `dados_prototipo/banco_dados/acompanhamento.db`, criado sozinho e separado do `dados.db` e do `acesso.db`.
+  A IA recebe só os *estados* do acompanhamento, nunca a observação livre.

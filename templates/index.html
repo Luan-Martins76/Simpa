@@ -8,20 +8,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  /* Chrome, Edge e Safari */
-::-webkit-scrollbar {
-  display: none;
-}
-
-/* Firefox */
-html {
-  scrollbar-width: none;
-}
-
-/* Internet Explorer e Edge antigo */
-html {
-  -ms-overflow-style: none;
-}
 :root{
   --navy:#16234a;--navy-deep:#0a1226;--navy-soft:#eef1f9;
   --gold:#c4831a;--gold-soft:#fbf1de;
@@ -67,15 +53,24 @@ header.topo .sub{color:#b7c0dc;margin:0 0 30px;max-width:56ch;font-size:1rem}
 main{max-width:1120px;margin:0 auto;padding:28px 24px 90px}
 
 /* KPIs institucionais */
-.kpisinfo{font-size:.8rem;color:var(--mute);margin:0 0 8px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:22px}
+.kpisinfo{font-size:.8rem;color:var(--mute);margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin-bottom:6px}
 .kpi{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
 .kpi b{display:block;font-family:var(--serif);font-weight:500;font-size:1.55rem;letter-spacing:-.01em;color:var(--navy);font-variant-numeric:tabular-nums;margin-bottom:2px}
 .kpi span{font-size:.78rem;color:var(--mute)}
+.kpi small{display:block;font-size:.72rem;margin-top:2px}
 .kpi.alerta b{color:var(--red)}
 
-/* gráficos */
-.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;margin-bottom:22px}
+/* gráficos (seção no fim da página) */
+.analise{margin-top:48px;padding-top:26px;border-top:1px solid var(--line)}
+.analise header{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.analise h2{margin:0;font-family:var(--serif);font-weight:500;font-size:1.35rem;color:var(--navy)}
+.analise header p{margin:2px 0 0;font-size:.84rem;color:var(--mute)}
+.topo-link{font-size:.84rem;font-weight:600;color:var(--navy);text-decoration:none;padding:6px 2px}
+.topo-link:hover{text-decoration:underline}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px}
 .graf{margin:0;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
 .graf figcaption b{display:block;font-family:var(--serif);font-weight:500;font-size:1.08rem;color:var(--navy)}
 .graf figcaption span{font-size:.78rem;color:var(--mute)}
@@ -121,6 +116,10 @@ select{appearance:none;padding-right:34px;background-image:url('data:image/svg+x
 .emailform{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--navy-soft);border-radius:var(--radius-sm);padding:10px 12px;margin:0 0 14px}
 .emailform label{font-size:.84rem;font-weight:600;color:var(--navy)}
 .emailform input{flex:1;min-width:220px}
+.emailform .larga{flex:1 1 100%;margin-top:6px}
+.emailform textarea{flex:1 1 100%;font-family:var(--serif);font-size:1rem;line-height:1.6;padding:12px 14px;min-height:180px}
+.emailform textarea:focus{border-color:var(--navy);outline:0}
+#emailrestaurar{margin-left:auto}
 .emailmsg{margin:0 0 14px;font-size:.88rem;padding:9px 12px;border-radius:var(--radius-sm)}
 .emailmsg.ok{background:#e6f3ea;color:#1d5a34}
 .emailmsg.err{background:var(--red-soft);color:#7d2420}
@@ -148,6 +147,12 @@ th{text-align:left;font-weight:600;color:var(--mute);padding:14px 18px;font-size
 td{padding:16px 18px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr.row{cursor:pointer;transition:background .12s ease}
 tr.row:hover td,tr.row:focus-visible td{background:var(--navy-soft)}
+tr.row.r-critico td:first-child{box-shadow:inset 3px 0 0 var(--red)}
+tr.row.r-atencao td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+tr.row.r-regular td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+tr.row td:last-child{position:relative;padding-right:44px}
+tr.row td:last-child::after{content:"";position:absolute;right:18px;top:50%;width:7px;height:7px;margin-top:-6px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);transition:transform .18s ease}
+tr.row[aria-expanded=true] td:last-child::after{transform:rotate(-135deg);margin-top:-2px}
 tr:last-child td{border-bottom:0}
 td.n{color:var(--mute);width:44px;font-variant-numeric:tabular-nums}
 small{color:var(--mute)}
@@ -165,15 +170,65 @@ td:nth-child(3) small{font-family:var(--sans);font-weight:600;font-size:.72rem;m
 @media(prefers-reduced-motion:no-preference){.det:not([hidden]) td{animation:reveal .22s ease}}
 @keyframes reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
 
-.fat{display:grid;grid-template-columns:190px 1fr 120px;gap:8px 16px;align-items:center;margin:6px 0;font-size:.92rem}
+.fat{display:grid;grid-template-columns:190px 1fr 120px;gap:8px 16px;align-items:center;margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:.92rem}
+h3+.fat,h3+.mat{border-top:0;padding-top:4px}
+.dn{font-weight:600;color:var(--navy)}
+td .linha{margin-top:3px;font-size:.9rem}
+.fat>span:first-child{font-weight:500;color:var(--ink)}
+td .linha+.linha,.fat .linha+.linha{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.rot{display:inline-block;min-width:44px;margin-right:8px;font-size:.68rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.fat .chance{justify-self:end;font-size:.78rem;font-weight:600;color:#7d2420;background:var(--red-soft);border-radius:99px;padding:3px 10px;white-space:nowrap}
 .fat .meter{width:100%;margin:0}
-.mat{display:grid;grid-template-columns:1fr 210px 120px;gap:8px 16px;align-items:center;margin:8px 0;font-size:.92rem}
+.mat{display:grid;grid-template-columns:1fr 210px 120px;gap:8px 16px;align-items:center;margin:0;padding:12px 0;border-top:1px solid var(--line);font-size:.92rem}
 .mat .meter{width:100%;margin:0}
 h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-top:16px;border-top:1px solid var(--line)}
 .diag{border-left:3px solid var(--gold);background:var(--gold-soft);padding:12px 16px;margin:4px 0 16px;border-radius:0 8px 8px 0;font-family:var(--serif);font-style:italic;font-size:1rem;color:var(--ink)}
 .diag b{display:block;font-style:normal;font-weight:600;font-family:var(--sans);font-size:.78rem;color:var(--mute);margin-bottom:4px}
 .diag small{display:block;margin-top:8px;font-family:var(--sans);font-style:normal;font-size:.78rem}
 
+/* fitas de acompanhamento e tendência */
+.fitas{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fitas:empty{display:none}
+.fita{font-size:.72rem;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid transparent;white-space:nowrap}
+.fita.andamento{background:var(--gold-soft);color:#7a4f0c;border-color:#efd9ae}
+.fita.resolvido{background:#e6f3ea;color:#1d5a34;border-color:#c5e2cf}
+.fita.naoresolvido{background:var(--red-soft);color:#7d2420;border-color:#efc9c5}
+.fita.acompanhado{background:var(--ok-soft);color:#3a4560;border-color:#d4d9e6}
+.fita.prio{background:var(--navy);color:#fff}
+.tendlinha{margin-top:4px}
+.tend{font-family:var(--sans);font-size:.72rem;font-weight:600}
+.tend.piorou,.tend.entrou{color:var(--red)}
+.tend.melhorou,.tend.saiu{color:#1d6b3e}
+.tend.estavel{color:var(--mute)}
+.evol{font-size:.92rem;margin:0 0 14px;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm)}
+.evol b{color:var(--mute);font-size:.8rem;font-weight:600;margin-right:6px}
+.acomp{margin:0 0 8px}
+.acomp h3{margin-top:4px}
+.acompbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px}
+.acompstatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.88rem;min-width:0}
+.acompstatus small{display:block}
+.acompacoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acomp .aviso.solto{margin:10px 0 0}
+.histdet{margin-top:10px;max-width:640px}
+.histdet summary{cursor:pointer;font-size:.84rem;font-weight:600;color:var(--navy);padding:4px 0;list-style:none;display:flex;align-items:center;gap:8px}
+.histdet summary::-webkit-details-marker{display:none}
+.histdet summary::before{content:"";width:6px;height:6px;border-right:2px solid var(--navy);border-bottom:2px solid var(--navy);transform:rotate(-45deg);transition:transform .18s ease}
+.histdet[open] summary::before{transform:rotate(45deg)}
+.histdet .hist{margin-top:8px}
+.acompform{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px 16px;margin:10px 0 4px;max-width:640px}
+.acompform .linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.acompform label{display:grid;gap:6px;font-size:.83rem;color:var(--mute);font-weight:500;margin-bottom:12px}
+.acompform select{max-width:260px}
+.acompform textarea,.emailform textarea{width:100%;font:inherit;font-size:.95rem;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--paper);color:var(--ink);resize:vertical}
+.aviso{font-size:.8rem;color:#7a4f0c;background:var(--gold-soft);border-left:3px solid var(--gold);padding:7px 11px;border-radius:0 6px 6px 0;margin:0 0 12px}
+.acompmsg{font-size:.85rem;margin-left:10px}
+.acompmsg.ok{color:#1d5a34}.acompmsg.err{color:var(--red)}
+.priobox{background:var(--navy-soft);border-left:3px solid var(--navy);padding:9px 14px;border-radius:0 8px 8px 0;margin:0 0 12px;font-size:.88rem}
+.priobox small{display:block;color:var(--mute);margin-top:4px}
+.hist{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-width:640px}
+.hist li{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 14px;font-size:.88rem}
+.hist li small{display:block;color:var(--mute);margin-bottom:3px}
+.hist li p{margin:6px 0 0;white-space:pre-wrap}
 .pag{display:flex;gap:14px;align-items:center;margin-top:20px;font-size:.88rem;color:var(--mute)}
 
 @media(max-width:640px){
@@ -186,7 +241,7 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
 }
 </style>
 </head>
-<body>
+<body id="top">
 <header class="topo">
   <div class="inner">
     <div class="userbar">
@@ -210,25 +265,6 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
 </header>
 <main>
 
-<p class="kpisinfo" id="kpisinfo"></p>
-<div class="kpis" id="kpis"></div>
-
-<section class="graficos" id="graficos" aria-label="Visão estatística da seleção" hidden>
-  <figure class="graf">
-    <figcaption><b>Como estão as médias</b><span>Distribuição da média dos alunos</span></figcaption>
-    <div class="stats" id="g1stats"></div>
-    <div id="g1"></div>
-    <p class="leitura" id="g1txt"></p>
-  </figure>
-  <figure class="graf">
-    <figcaption><b>Frequência e nota andam juntas?</b><span>Cada ponto é um aluno</span></figcaption>
-    <div class="stats" id="g2stats"></div>
-    <div id="g2"></div>
-    <div class="legenda" id="g2leg"></div>
-    <p class="leitura" id="g2txt"></p>
-  </figure>
-</section>
-
 <div class="bar">
   <div class="search">
     <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="5.3" stroke="currentColor" stroke-width="1.4"/><path d="M11.3 11.3L15 15" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
@@ -237,6 +273,11 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
   <select id="ciclo" aria-label="Ciclo do semestre"></select>
   <select id="curso" aria-label="Filtrar por curso"><option value="">Todos os cursos</option></select>
   <select id="mat" aria-label="Filtrar por matéria" hidden><option value="">Todas as matérias</option></select>
+  <select id="acf" aria-label="Filtrar por acompanhamento" hidden>
+    <option value="">Acompanhamento: todos</option>
+    <option value="prioridade">Com prioridade de professor</option>
+    <option value="sem">Sem acompanhamento</option>
+  </select>
   <select id="agrup" aria-label="Agrupar por" hidden>
     <option value="materia">Agrupar por matéria</option>
     <option value="professor">Agrupar por professor</option>
@@ -257,8 +298,11 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
   <form class="emailform" id="emailform" hidden>
     <label for="emaildest">Enviar para</label>
     <input type="email" id="emaildest" required maxlength="254" autocomplete="email" placeholder="nome@instituicao.edu.br">
+    <label for="emailtexto" class="larga">Texto do e-mail (você pode editar antes de enviar)</label>
+    <textarea id="emailtexto" rows="12" maxlength="20000" required></textarea>
     <button type="submit" class="btn solid sm" id="emailenviar">Enviar</button>
     <button type="button" class="btn ghost sm" id="emailcancel">Cancelar</button>
+    <button type="button" class="btn ghost sm" id="emailrestaurar">Restaurar texto original</button>
   </form>
   <p class="emailmsg" id="emailmsg" role="status" hidden></p>
   <div class="corpo" id="relcorpo"></div>
@@ -290,6 +334,43 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
 </table>
 <p><small id="matinfo"></small></p>
 </div>
+
+<!-- Análise estatística: fica no fim da página para não separar os filtros da lista de alunos. -->
+<section class="analise" id="graficos" aria-labelledby="analise-t" hidden>
+  <header>
+    <div>
+      <h2 id="analise-t">Análise estatística</h2>
+      <p>Gráficos da seleção atual: usam o mesmo ciclo, curso, matéria e busca da lista acima.</p>
+    </div>
+    <a href="#top" class="topo-link">↑ Voltar ao painel</a>
+  </header>
+  <div class="graficos">
+    <figure class="graf">
+      <figcaption><b>Como estão as médias</b><span>Distribuição da média dos alunos</span></figcaption>
+      <div class="stats" id="g1stats"></div>
+      <div id="g1"></div>
+      <p class="leitura" id="g1txt"></p>
+    </figure>
+    <figure class="graf">
+      <figcaption><b>Frequência e nota andam juntas?</b><span>Cada ponto é um aluno</span></figcaption>
+      <div class="stats" id="g2stats"></div>
+      <div id="g2"></div>
+      <div class="legenda" id="g2leg"></div>
+      <p class="leitura" id="g2txt"></p>
+    </figure>
+  </div>
+</section>
+
+<!-- Métricas gerais: ficam depois dos gráficos, para a lista de alunos subir na tela. -->
+<section class="analise" id="metricas" aria-labelledby="metricas-t" hidden>
+  <header>
+    <div>
+      <h2 id="metricas-t">Métricas gerais</h2>
+      <p class="kpisinfo" id="kpisinfo"></p>
+    </div>
+  </header>
+  <div class="kpis" id="kpis"></div>
+</section>
 </main>
 
 <script>
@@ -298,11 +379,28 @@ const ROT={"risco critico":["critico","Risco crítico"],"ponto de atencao":["ate
 const PESO_ROT={w1_frequencia_invertida:"Reprovar por falta",w2_queda_desempenho:"Reprovar por média",w3_desvio_padrao:"Instabilidade",w4_inadimplencia:"Inadimplência"};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const st={q:"",curso:"",cls:"",ciclo:"",pagina:1,pesos:null,mat:"",vis:false,agrup:"materia"};
+const st={q:"",curso:"",cls:"",ciclo:"",pagina:1,pesos:null,mat:"",vis:false,agrup:"materia",acomp:""};
 let eu=null,filtros=null,pesosOk=false,timer,reqId=0;
 
 const pesosParam=p=>{if(st.pesos)p.set("pesos",JSON.stringify(st.pesos));return p};
-const qs=()=>pesosParam(new URLSearchParams({q:st.q,curso:st.curso,classificacao:st.cls,pagina:st.pagina,mat:st.mat,ciclo:st.ciclo}));
+const qs=()=>pesosParam(new URLSearchParams({q:st.q,curso:st.curso,classificacao:st.cls,pagina:st.pagina,mat:st.mat,ciclo:st.ciclo,acomp:st.acomp}));
+// O servidor manda alguns textos sem acento; corrige na exibição.
+const acentua=t=>String(t).replace(/\bmedia\b/g,"média").replace(/projecao/g,"projeção").replace(/desvio-padrao/g,"desvio-padrão").replace(/avaliacoes/g,"avaliações").replace(/avaliacao/g,"avaliação");
+const n=(v,d)=>v.toFixed(d).replace(".",",");   // números com vírgula, igual ao resto do texto
+// Nomes de disciplina vêm em CAIXA ALTA com o código colado ("NOME - 135200037-07A-PRÁTICA20261"):
+// separa nome e código e põe o nome em Título.
+const MIUDAS=new Set(["de","da","do","das","dos","e","em","a","o","para","com","na","no"]);
+const titulo=t=>t.toLocaleLowerCase("pt-BR").replace(/\p{L}+/gu,(w,i)=>/^[ivx]+$/.test(w)||(w.length<=2&&!MIUDAS.has(w))?w.toUpperCase():(i&&MIUDAS.has(w)?w:w[0].toLocaleUpperCase("pt-BR")+w.slice(1)));
+const disc=d=>{const m=String(d).match(/^(.+?) - (\S+)$/);return m?`${esc(titulo(m[1]))}<br><small>${esc(m[2])}</small>`:esc(titulo(String(d)))};
+// "faltas ... | média ..." vira uma linha por assunto, com rótulo.
+const linhas=t=>acentua(t).split(" | ").map(p=>{
+  const rot=/^m[ée]dia/i.test(p)?"Nota":/falta/i.test(p)?"Faltas":"";
+  return `<div class="linha">${rot?`<span class="rot">${rot}</span>`:""}${esc(p)}</div>`}).join("");
+const motivo=(t,dup)=>{const m=String(t).match(/^(.+?) - (\S+): ([\s\S]*)$/);
+  // fator que só repete o que o alerta da mesma disciplina já mostra: aponta para o alerta em vez de repetir
+  if(m&&dup&&m[3].split(" | ").every(l=>dup.has((m[1]+" - "+m[2]+"|"+acentua(l)).toLowerCase())))
+    return `<b class="dn">${esc(titulo(m[1]))}</b> <small class="ja">· detalhes no alerta acima</small>`;
+  return m?`<b class="dn">${esc(titulo(m[1]))}</b> <small>${esc(m[2])}</small>${linhas(m[3])}`:linhas(t)};
 const meter=(v,cls)=>`<span class="meter ${cls}"><i style="width:${Math.max(v*100,2)}%"></i></span>`;
 
 // Todas as chamadas passam por aqui: sessão expirada (401) volta para a tela de login.
@@ -336,6 +434,7 @@ async function iniciar(){
   if(cs.length>1)$("#curso").insertAdjacentHTML("beforeend",cs.map(c=>`<option value="${esc(c.codigo)}">${esc(c.nome.replaceAll("_"," "))}</option>`).join(""));
   else $("#curso").hidden=true;                      // coordenador/professor: um curso só, nada a filtrar
   $("#mat").hidden=$("#vmat").hidden=false;
+  $("#acf").hidden=eu.professor;                     // filtro de acompanhamento é da coordenação
   $("#agrup").hidden=eu.professor;                   // "por professor" não faz sentido para o próprio professor
   popMat();
   carregar();
@@ -396,7 +495,7 @@ function renderGraficos(g){
 
 // Só recarrega quando muda o recorte (busca, curso, matéria, ciclo, pesos), não ao paginar nem ao clicar nos chips.
 async function carregarGraficos(id){
-  const chave=[st.q,st.curso,st.mat,st.ciclo,JSON.stringify(st.pesos)].join("|");
+  const chave=[st.q,st.curso,st.mat,st.ciclo,st.acomp,JSON.stringify(st.pesos)].join("|");
   if(chave===chaveGraf)return;
   try{
     const g=await api("/api/indicadores?"+qs());
@@ -425,22 +524,96 @@ function popMat(){
     `<option value="${m.id}">${esc(m.disciplina)}${comCurso?" ("+esc(m.curso.replaceAll("_"," "))+")":""}</option>`).join("");
 }
 
-function renderKpis(k,financeiro){
+const FITA_CLS={em_andamento:"andamento",resolvido:"resolvido",nao_resolvido:"naoresolvido",acompanhado:"acompanhado"};
+function fitas(a){
+  if(!a)return"";
+  const p=[];
+  if(a.rotulo)p.push(`<span class="fita ${FITA_CLS[a.estado]||""}">${esc(a.rotulo)}</span>`);
+  if(a.prioridade_rotulo)p.push(`<span class="fita prio">${esc(a.prioridade_rotulo)}</span>`);
+  return p.join("");
+}
+function evolHtml(r){
+  if(!r.evolucao||r.evolucao.length<2)return"";
+  return `<div class="evol"><b>Evolução do score (menor é melhor)</b>${r.evolucao.map(p=>`ciclo ${p.ciclo}: ${n(p.score,2)}`).join(" → ")}${r.tendencia?` <span class="tend ${r.tendencia.chave}">· ${r.tendencia.rotulo}</span>`:""}</div>`;
+}
+const fmtData=s=>new Date(s+"Z").toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});
+
+// Painel de acompanhamento (carregado ao abrir o aluno). O servidor decide o que cada perfil recebe.
+function renderAcomp(div,d,flash){
+  const id=div.dataset.id;
+  let h="<h3>Acompanhamento</h3>";
+  const msg=`<span class="acompmsg${flash?" ok":""}" role="status">${flash?"Registrado.":""}</span>`;
+  if(d.pode_registrar){
+    if(d.prioridades.length)h+=`<div class="priobox"><b>Prioridade sinalizada por professor</b>${d.prioridades.map(p=>`<div>${esc(p.autor)} · ${fmtData(p.criado_em)}</div>`).join("")}<small>A sinalização some quando você registrar o acompanhamento.</small></div>`;
+    const u=d.historico[0];
+    const status=u?`<span class="fita ${FITA_CLS[u.estado]}">${esc(u.rotulo)}</span><small>${fmtData(u.criado_em)} · ${esc(u.autor)}</small>`:"<small>Ainda sem acompanhamento registrado.</small>";
+    // O formulário só aparece quando a pessoa pede: a observação não é a primeira coisa que ela vê.
+    h+=`<div class="acompbar"><div class="acompstatus">${status}</div>
+      <div class="acompacoes">${msg}<button type="button" class="btn ghost sm acomp-abrir" aria-expanded="false">Registrar acompanhamento</button></div></div>
+      <form class="acompform" data-id="${id}" hidden>
+        <label>Situação<select name="estado" required><option value="">Escolha</option><option value="em_andamento">Em andamento</option><option value="resolvido">Acompanhado, resolvido</option><option value="nao_resolvido">Acompanhado, não resolvido</option></select></label>
+        <label>Observação (opcional)<textarea name="observacao" rows="3" maxlength="${d.obs_max}"></textarea></label>
+        <p class="aviso">Não registre dados de saúde, familiares ou outros dados sensíveis. A observação fica visível para a coordenação e a secretaria, com o seu nome.</p>
+        <div class="linha"><button type="submit" class="btn solid sm">Salvar acompanhamento</button><button type="button" class="btn ghost sm acomp-cancelar">Cancelar</button><span class="acompmsg err" role="alert"></span></div></form>`;
+    if(d.historico.length)h+=`<details class="histdet"><summary>Histórico (${d.historico.length})</summary><ul class="hist">${d.historico.map(x=>`<li><small>${fmtData(x.criado_em)} · ciclo ${x.ciclo} · ${esc(x.autor)} (${esc(x.autor_perfil)})</small><span class="fita ${FITA_CLS[x.estado]}">${esc(x.rotulo)}</span>${x.observacao?`<p>${esc(x.observacao)}</p>`:""}</li>`).join("")}</ul></details>`;
+  }else{
+    h+=`<div class="acompbar"><div class="acompstatus">${d.fita.rotulo?`<span>Situação: <b>${esc(d.fita.rotulo)}</b></span>`:"<small>Ainda sem acompanhamento registrado.</small>"}</div>
+      <div class="acompacoes"><button type="button" class="btn ghost sm btn-prio" data-id="${id}" data-ativa="${d.sinalizado?0:1}">${d.sinalizado?"Remover sinalização":"Sinalizar prioridade para a secretaria"}</button></div></div>
+      <p class="aviso solto">A coordenação e a secretaria veem que você sinalizou este aluno, com o seu nome. Não é preciso explicar o motivo.</p>`;
+  }
+  div.innerHTML=h;
+  const fb=div.closest(".det").previousElementSibling.querySelector(".fitasbox");if(fb)fb.innerHTML=fitas(d.fita);
+}
+function alternarForm(div,abrir){
+  const f=div.querySelector(".acompform"),b=div.querySelector(".acomp-abrir");
+  if(!f)return;
+  f.hidden=!abrir;b.setAttribute("aria-expanded",abrir);b.textContent=abrir?"Fechar":"Registrar acompanhamento";
+  if(abrir)f.estado.focus();else b.focus();
+}
+async function carregarAcomp(div,flash){
+  try{
+    const r=await fetch(`/api/aluno/${div.dataset.id}/acompanhamento?ciclo=${st.ciclo}`,{credentials:"same-origin",headers:{Accept:"application/json"}});
+    if(r.status===401){location.href="/login";return}
+    if(!r.ok)throw new Error();
+    renderAcomp(div,await r.json(),flash);
+  }catch(e){div.innerHTML='<h3>Acompanhamento</h3><p><small>Não foi possível carregar o acompanhamento.</small></p>'}
+}
+async function postAcomp(url,corpo){
+  const r=await fetch(url,{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(corpo)});
+  if(r.status===401){location.href="/login";throw new Error("sessao expirada")}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.erro||"Não consegui salvar (HTTP "+r.status+").");
+  return d;
+}
+$("#corpo").addEventListener("submit",async e=>{
+  const f=e.target.closest(".acompform");if(!f)return;
+  e.preventDefault();
+  const btn=f.querySelector("button[type=submit]"),msg=f.querySelector(".acompmsg"),div=f.closest(".acomp");
+  btn.disabled=true;msg.textContent="";
+  try{
+    await postAcomp(`/api/aluno/${f.dataset.id}/acompanhamento?ciclo=${st.ciclo}`,{estado:f.estado.value,observacao:f.observacao.value});
+    await carregarAcomp(div,true);
+  }catch(err){msg.textContent=err.message;msg.className="acompmsg err";btn.disabled=false}
+});
+
+function renderKpis(k,financeiro,ev){
   const box=$("#kpis");
-  if(!k){box.hidden=true;$("#kpisinfo").hidden=true;return}
-  box.hidden=false;$("#kpisinfo").hidden=false;
+  $("#metricas").hidden=!k;
+  if(!k){box.hidden=true;return}
+  box.hidden=false;
   const nomeCurso=st.curso?(filtros.cursos.find(c=>c.codigo===st.curso)||{nome:st.curso}).nome:null;
   $("#kpisinfo").textContent="Métricas de: "+(nomeCurso?nomeCurso.replaceAll("_"," "):eu.escopo);
   const pct=v=>v==null?"-":Math.round(v*100)+"%";
   const itens=[
-    ["Média geral de notas",k.media_geral==null?"-":k.media_geral.toFixed(1),false],
+    ["Média geral de notas",k.media_geral==null?"-":n(k.media_geral,1),false],
     ["Frequência média",pct(k.frequencia_media),k.frequencia_media!=null&&k.frequencia_media<0.75],
     ...(financeiro?[["Inadimplência",pct(k.taxa_inadimplencia),k.taxa_inadimplencia!=null&&k.taxa_inadimplencia>0.2]]:[]),
     ["Reprovação prevista (≥50%)",pct(k.taxa_reprovacao_prevista),k.taxa_reprovacao_prevista!=null&&k.taxa_reprovacao_prevista>0.1],
     ["Já reprovados (sem volta)",(k.reprovacao_certa||0).toLocaleString("pt-BR"),(k.reprovacao_certa||0)>0],
     ["Risco crítico",pct(k.taxa_evasao_proxy),k.taxa_evasao_proxy!=null&&k.taxa_evasao_proxy>0.1],
+    ...(ev&&ev.criticos_antes?[[`Saíram do risco crítico desde o ciclo ${ev.ciclo_anterior}`,Math.round(100*ev.sairam/ev.criticos_antes)+"%",false,`${ev.sairam.toLocaleString("pt-BR")} de ${ev.criticos_antes.toLocaleString("pt-BR")} · ${ev.entraram.toLocaleString("pt-BR")} entraram`]]:[]),
   ];
-  box.innerHTML=itens.map(([l,v,alerta])=>`<div class="kpi${alerta?" alerta":""}"><b>${v}</b><span>${l}</span></div>`).join("");
+  box.innerHTML=itens.map(([l,v,alerta,sub])=>`<div class="kpi${alerta?" alerta":""}"><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`).join("");
 }
 
 // Agregação por matéria ou professor: feita no servidor, já dentro do escopo do usuário.
@@ -454,7 +627,7 @@ async function renderAgrupado(){
     ?"<tr><th>Professor</th><th>Nº turmas</th><th>Alunos</th><th>Média geral</th><th>Frequência</th><th>Em risco</th><th>Risco crítico</th></tr>"
     :"<tr><th>Matéria</th><th>Professor</th><th>Alunos</th><th>Média da turma</th><th>Frequência</th><th>Em risco</th><th>Risco crítico</th></tr>";
   $("#corpomat").innerHTML=d.itens.map(a=>{
-    const media=a.media==null?"-":a.media.toFixed(1),freq=a.frequencia==null?"-":Math.round(a.frequencia*100)+"%";
+    const media=a.media==null?"-":n(a.media,1),freq=a.frequencia==null?"-":Math.round(a.frequencia*100)+"%";
     const risco=`${meter(a.pct_risco,"atencao")}${Math.round(a.pct_risco*100)}% <small>(${a.em_risco})</small>`;
     const evasao=`${meter(a.pct_critico,"critico")}${Math.round(a.pct_critico*100)}% <small>(${a.criticos})</small>`;
     if(modo==="professor")return `<tr><td>${esc(a.docente)}</td><td>${a.turmas}</td><td>${a.alunos}</td><td>${media}</td><td>${freq}</td><td>${risco}</td><td>${evasao}</td></tr>`;
@@ -471,7 +644,7 @@ function destaque(mats){
   const fora=[];
   if(notas.length>=2){
     const avg=notas.reduce((a,m)=>a+m.media,0)/notas.length;
-    notas.forEach(m=>{if(m.media<avg-1.5)fora.push([m.disciplina,avg-m.media,`nota ${m.media.toFixed(1)}`])});
+    notas.forEach(m=>{if(m.media<avg-1.5)fora.push([m.disciplina,avg-m.media,`nota ${n(m.media,1)}`])});
   }
   if(freqs.length>=2){
     const avg=freqs.reduce((a,[,v])=>a+v,0)/freqs.length;
@@ -493,7 +666,7 @@ function render(d){
   const chips=[["","Todos",d.total],["risco critico","Risco crítico",c["risco critico"]],["ponto de atencao","Ponto de atenção",c["ponto de atencao"]],["regular","Regular",c["regular"]]];
   $("#chips").innerHTML=chips.map(([k,l,n])=>`<button class="chip" data-cls="${k}" aria-pressed="${st.cls===k}"><b>${n.toLocaleString("pt-BR")}</b>${l}</button>`).join("");
   $("#csv").href="/api/risco.csv?"+qs();
-  renderKpis(d.kpis,d.visao.financeiro);
+  renderKpis(d.kpis,d.visao.financeiro,d.evolucao);
 
   if(!pesosOk){
     pesosOk=true;
@@ -504,14 +677,15 @@ function render(d){
   $("#soma").textContent="";
   $("#corpo").innerHTML=d.itens.length?d.itens.map((r,i)=>{
     const [k,l]=ROT[r.classificacao];
-    const fat=r.fatores.map(f=>`<div class="fat"><span>${NOMES[f.fator]}</span><span>${esc(f.motivo)}</span><span>${meter(f.peso*f.valor,k)}</span></div>`).join("");
+    const dup=new Set((r.alertas||[]).flatMap(a=>String(a.detalhe).split(" | ").map(l=>(a.disciplina+"|"+acentua(l)).toLowerCase())));
+    const fat=r.fatores.map(f=>`<div class="fat"><span>${NOMES[f.fator]}</span><span>${motivo(f.motivo,dup)}</span><span>${meter(f.peso*f.valor,k)}</span></div>`).join("");
     const mats=r.materias||[];
-    const mt=mats.length?"<h3>Por matéria</h3>"+mats.map(m=>`<div class="mat"><span>${esc(m.disciplina)}<br><small>${esc(m.docente)}</small></span><span>média ${m.media==null?"-":m.media.toFixed(1)}, frequência ${m.total?Math.round(100*m.presencas/m.total)+"%":"-"}</span>${meter(m.total?1-m.presencas/m.total:0,k)}</div>`).join(""):"";
-    const al=(r.alertas&&r.alertas.length)?"<h3>Disciplinas em risco de reprovar</h3>"+r.alertas.map(a=>`<div class="fat"><span>${esc(a.disciplina)}${a.consumada?" <b>(já reprovado)</b>":""}</span><span>${esc(a.detalhe)}</span><span>${Math.round(a.prob*100)}% de chance</span></div>`).join(""):"";
+    const mt=mats.length?"<h3>Por matéria</h3>"+mats.map(m=>`<div class="mat"><span>${disc(m.disciplina)}<br><small>${esc(m.docente)}</small></span><span>média ${m.media==null?"-":n(m.media,1)}, frequência ${m.total?Math.round(100*m.presencas/m.total)+"%":"-"}</span>${meter(m.total?1-m.presencas/m.total:0,k)}</div>`).join(""):"";
+    const al=(r.alertas&&r.alertas.length)?"<h3>Disciplinas em risco de reprovar</h3>"+r.alertas.map(a=>`<div class="fat"><span>${disc(a.disciplina)}${a.consumada?" <b>(já reprovado)</b>":""}</span><span>${linhas(a.detalhe)}</span><span class="chance">${Math.round(a.prob*100)}% de chance</span></div>`).join(""):"";
     const diag=r.diagnostico?`<div class="diag"><b>Hipótese de causa provável:</b> ${esc(r.diagnostico)}${destaque(mats)}<small>Heurística a partir dos padrões numéricos — não substitui conversa com o aluno ou consulta à secretaria.</small></div>`:"";
-    return `<tr class="row" tabindex="0"><td class="n">${d.inicio+i+1}</td><td>${esc(r.nome)}<br><small>${esc(r.curso_nome.replaceAll("_"," "))}, ${r.periodo}º período</small></td>
-      <td>${meter(r.score,k)}${r.score.toFixed(2)} <small>${l}${r.reprovacao_certa?" · já reprovado":""}</small></td><td>${esc(r.motivo_principal)}</td></tr>
-      <tr class="det" hidden><td></td><td colspan="3"><div class="relaluno"><button type="button" class="btn ghost sm rel-aluno" data-id="${r.id_aluno}" data-nome="${esc(r.nome)}"${gerando?" disabled":""}>Gerar relatório deste aluno</button></div>${diag}${al}${fat}${mt}</td></tr>`}).join("")
+    return `<tr class="row r-${k}" tabindex="0" aria-expanded="false"><td class="n">${d.inicio+i+1}</td><td>${esc(r.nome)}<br><small>${esc(r.curso_nome.replaceAll("_"," "))}, ${r.periodo}º período</small><div class="fitasbox">${fitas(r.acomp)}</div></td>
+      <td>${meter(r.score,k)}${n(r.score,2)} <small>${l}${r.reprovacao_certa?" · já reprovado":""}</small>${r.tendencia?`<div class="tendlinha"><span class="tend ${r.tendencia.chave}">${r.tendencia.rotulo}</span></div>`:""}</td><td>${motivo(r.motivo_principal)}</td></tr>
+      <tr class="det" hidden><td></td><td colspan="3"><div class="relaluno"><button type="button" class="btn ghost sm rel-aluno" data-id="${r.id_aluno}" data-nome="${esc(r.nome)}"${gerando?" disabled":""}>Gerar relatório deste aluno</button></div>${evolHtml(r)}${diag}<div class="acomp" data-id="${r.id_aluno}"></div>${al}${fat?"<h3>Composição do risco</h3>"+fat:""}${mt}</td></tr>`}).join("")
     :'<tr><td colspan="4">Nenhum aluno encontrado com esses filtros.</td></tr>';
   $("#info").textContent=`Página ${d.pagina} de ${d.paginas}`;
   $("#ant").disabled=d.pagina<=1;$("#prox").disabled=d.pagina>=d.paginas;
@@ -519,7 +693,7 @@ function render(d){
 
 // Relatórios com IA (geral ou de um aluno). O servidor guarda o texto e devolve um id: o botão de
 // e-mail manda só esse id, nunca o texto.
-let relId=null,gerando=false;
+let relId=null,gerando=false,textoDoId=null;
 function msgEmail(txt,tipo){const m=$("#emailmsg");m.hidden=!txt;m.textContent=txt||"";m.className="emailmsg "+(tipo||"")}
 function travarBotoesIA(on){gerando=on;document.querySelectorAll("#ia,.rel-aluno").forEach(b=>b.disabled=on)}
 
@@ -554,9 +728,11 @@ $("#relemail").onclick=()=>{
   if(!eu.email_ativo){msgEmail("O envio de e-mail ainda não foi configurado neste servidor. Peça ao administrador para definir o servidor SMTP.","err");return}
   const f=$("#emailform");f.hidden=false;
   const inp=$("#emaildest");if(!inp.value)inp.value=eu.email||"";
+  if(textoDoId!==relId){$("#emailtexto").value=$("#relcorpo").textContent;textoDoId=relId}   // não apaga edição já feita neste relatório
   inp.focus();
 };
 $("#emailcancel").onclick=()=>{$("#emailform").hidden=true};
+$("#emailrestaurar").onclick=()=>{$("#emailtexto").value=$("#relcorpo").textContent};
 $("#emailform").onsubmit=async e=>{
   e.preventDefault();
   const btn=$("#emailenviar"),dest=$("#emaildest").value.trim();
@@ -564,7 +740,7 @@ $("#emailform").onsubmit=async e=>{
   try{
     const r=await fetch("/api/relatorio/email",{method:"POST",credentials:"same-origin",
       headers:{"X-CSRF-Token":eu.csrf,"Content-Type":"application/json",Accept:"application/json"},
-      body:JSON.stringify({id:relId,email:dest})});
+      body:JSON.stringify({id:relId,email:dest,texto:$("#emailtexto").value})});
     if(r.status===401){location.href="/login";return}
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.erro||"Não consegui enviar o e-mail (HTTP "+r.status+").");
@@ -579,6 +755,7 @@ $("#q").oninput=e=>{clearTimeout(timer);timer=setTimeout(()=>{st.q=e.target.valu
 $("#ciclo").onchange=e=>{st.ciclo=e.target.value;ir()};
 $("#curso").onchange=e=>{st.curso=e.target.value;st.mat="";popMat();ir()};
 $("#mat").onchange=e=>{st.mat=e.target.value;ir()};
+$("#acf").onchange=e=>{st.acomp=e.target.value;ir()};
 $("#agrup").onchange=e=>{st.agrup=e.target.value;if(st.vis)renderAgrupado()};
 $("#vmat").onclick=()=>{
   st.vis=!st.vis;$("#vmat").textContent=st.vis?"Ver alunos":"Ver por matéria";
@@ -590,16 +767,30 @@ $("#prox").onclick=()=>{st.pagina++;carregar()};
 const alt=e=>{
   const rb=e.target.closest(".rel-aluno");
   if(rb){gerarRelatorio("/api/relatorio/aluno?"+pesosParam(new URLSearchParams({id:rb.dataset.id,ciclo:st.ciclo})),"Relatório de "+rb.dataset.nome);return}
-  const tr=e.target.closest("tr.row");if(tr)tr.nextElementSibling.hidden=!tr.nextElementSibling.hidden};
+  const ab=e.target.closest(".acomp-abrir,.acomp-cancelar");
+  if(ab){const div=ab.closest(".acomp"),f=div.querySelector(".acompform");alternarForm(div,f.hidden);return}
+  const pb=e.target.closest(".btn-prio");
+  if(pb){
+    pb.disabled=true;
+    postAcomp(`/api/aluno/${pb.dataset.id}/prioridade?ciclo=${st.ciclo}`,{ativa:pb.dataset.ativa==="1"})
+      .then(()=>carregarAcomp(pb.closest(".acomp"))).catch(()=>{pb.disabled=false});
+    return;
+  }
+  const tr=e.target.closest("tr.row");
+  if(tr){
+    const det=tr.nextElementSibling;det.hidden=!det.hidden;tr.setAttribute("aria-expanded",String(!det.hidden));
+    const div=det.querySelector(".acomp");
+    if(!det.hidden&&div&&!div.dataset.ok){div.dataset.ok="1";carregarAcomp(div)}
+  }};
 $("#corpo").onclick=alt;
-$("#corpo").onkeydown=e=>{if(e.key==="Enter")alt(e)};
+$("#corpo").onkeydown=e=>{if(e.key==="Enter"&&e.target.matches("tr.row"))alt(e)};   // só na linha: nos botões o Enter já clica
 $("#pesos").onclick=e=>{
   if(e.target.id==="padrao"){st.pesos=null;pesosOk=false;ir()}
   if(e.target.id==="aplicar"){
     const p={};$("#pesos").querySelectorAll("input").forEach(i=>p[i.name]=parseFloat(i.value)||0);
     st.pesos=p;ir();
     const s=Object.values(p).reduce((a,b)=>a+b,0);
-    if(Math.abs(s-1)>1e-6)setTimeout(()=>$("#soma").textContent=`Soma dos pesos: ${s.toFixed(2)} (o ideal é 1,00)`,300);
+    if(Math.abs(s-1)>1e-6)setTimeout(()=>$("#soma").textContent=`Soma dos pesos: ${n(s,2)} (o ideal é 1,00)`,300);
   }
 };
 iniciar();

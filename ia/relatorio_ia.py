@@ -150,8 +150,10 @@ def gerar_relatorio(resumo):
 # interpreta e escreve. Só entra aqui o que o usuário logado já pode ver (professor não recebe
 # fatores financeiros porque o resultado dele nem os contém).
 # ---------------------------------------------------------------------------------------------
-def montar_resumo_aluno(r, escopo, ciclo, n_ciclos):
-    """`r` é o resultado serializado do aluno (predicao.serializar) já dentro do escopo."""
+def montar_resumo_aluno(r, escopo, ciclo, n_ciclos, evolucao=None, acompanhamento=None):
+    """`r` é o resultado serializado do aluno (predicao.serializar) já dentro do escopo.
+    `evolucao`: [{ciclo, score, classificacao}] até o ciclo atual. `acompanhamento`: [{rotulo, criado_em, ciclo}]
+    só com os ESTADOS (nunca a observação livre) e só para quem pode ver o histórico."""
     linhas = [
         f"ESCOPO DO USUÁRIO: {escopo}",
         f"MOMENTO DO SEMESTRE: ciclo {ciclo} de {n_ciclos} (dados até o fim desse ciclo)",
@@ -170,6 +172,12 @@ def montar_resumo_aluno(r, escopo, ciclo, n_ciclos):
     for f in r["fatores"]:
         if f["peso"] > 0:
             linhas.append(f"- {f['fator'].replace('_', ' ')}: peso {f['peso']:.2f}, valor {f['valor']:.2f} | {f['motivo']}")
+    if evolucao and len(evolucao) > 1:
+        linhas += ["", "EVOLUÇÃO DO SCORE POR CICLO (maior = pior): " + " -> ".join(
+            f"ciclo {p['ciclo']}: {p['score']:.2f} ({p['classificacao']})" for p in evolucao)]
+    if acompanhamento:
+        linhas += ["", "ACOMPANHAMENTO JÁ REGISTRADO PELA COORDENAÇÃO (do mais recente ao mais antigo):"]
+        linhas += [f"- {h['criado_em'][:10]}, ciclo {h['ciclo']}: {h['rotulo']}" for h in acompanhamento[:5]]
     if r["alertas"]:
         linhas += ["", "DISCIPLINAS EM RISCO DE REPROVAR:"]
         for a in r["alertas"]:
@@ -190,7 +198,7 @@ def montar_prompt_aluno(resumo):
         "acompanha (coordenador ou professor). Em parágrafos corridos: (1) a situação atual do "
         "aluno em uma visão geral; (2) o que mais pesa no risco, citando disciplinas com seus "
         "números; (3) o que ainda dá tempo de fazer, em duas ou três ações práticas (por exemplo "
-        "o que conversar com o aluno e em qual disciplina focar). Se o aluno já estiver reprovado "
+        "o que conversar com o aluno e em qual disciplina focar). Se houver evolução por ciclo, comente se a situação está melhorando ou piorando; se houver acompanhamento já registrado, leve isso em conta e não sugira recomeçar do zero. Se o aluno já estiver reprovado "
         "em alguma disciplina, diga isso com clareza e foque no que ainda pode ser salvo. Termine "
         "lembrando, em uma frase, que a causa é uma hipótese a confirmar conversando com o aluno. "
         "Tamanho: no máximo umas 250 palavras.\n\n=== DADOS ===\n" + resumo
