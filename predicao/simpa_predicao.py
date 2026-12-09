@@ -79,12 +79,60 @@ N_CICLOS = len(CICLOS_FIM_SEMANA)
 # Pesos PLACEHOLDER -- pendentes de validacao com a secretaria.
 # w1 = risco de reprovar por falta, w2 = risco de reprovar por media, w3 = instabilidade das notas,
 # w4 = inadimplencia (sinal de evasao, nao de reprovacao: pesa menos).
-PESOS_PADRAO = {
+PESOS_ORIGINAIS = {
     "w1_frequencia_invertida": 0.40,
     "w2_queda_desempenho": 0.35,
     "w3_desvio_padrao": 0.05,
     "w4_inadimplencia": 0.20,
 }
+
+# Pesos calibrados por ML (predicao/calibrar.py). Se o JSON existir e for valido, ele vira o padrao;
+# senao (ou com SIMPA_PESOS_PLACEHOLDER=1) valem os placeholders acima. Nunca derruba o sistema.
+ARQ_CALIBRACAO = Path(os.environ.get("SIMPA_CALIBRACAO", RAIZ / "predicao" / "pesos_calibrados.json"))
+
+
+def _carregar_calibracao():
+    if os.environ.get("SIMPA_PESOS_PLACEHOLDER") == "1":
+        return None
+    try:
+        d = json.loads(Path(ARQ_CALIBRACAO).read_text(encoding="utf-8"))
+        pesos = {k: float(d["pesos"][k]) for k in PESOS_ORIGINAIS}
+        if any(v < 0 for v in pesos.values()) or sum(pesos.values()) <= 0:
+            return None
+        d["pesos"] = pesos
+        return d
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+CALIBRACAO = _carregar_calibracao()
+PESOS_PADRAO = dict(CALIBRACAO["pesos"]) if CALIBRACAO else dict(PESOS_ORIGINAIS)
+
+
+def _beta_mistura():
+    """None = formula original max(ponderado, prob). Numero em (0, 1] = mistura beta*ponderado + (1-beta)*prob."""
+    try:
+        f = (CALIBRACAO or {}).get("formula") or {}
+        beta = float(f["beta"]) if f.get("tipo") == "mistura" else None
+        return beta if beta is not None and 0.0 < beta <= 1.0 else None
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+MISTURA_BETA = _beta_mistura()
+
+
+def info_modelo():
+    """Resumo do modelo em uso, para o painel (tag ML). Sem dado sensivel."""
+    if not CALIBRACAO:
+        return {"ml": False, "rotulo": "pesos provisórios"}
+    esc = (CALIBRACAO.get("metricas") or {}).get("escolhido") or {}
+    pad = (CALIBRACAO.get("metricas") or {}).get("padrao") or {}
+    return {"ml": True, "rotulo": "ML", "metodo": CALIBRACAO.get("metodo"),
+            "gerado_em": str(CALIBRACAO.get("gerado_em", ""))[:10], "dados": CALIBRACAO.get("dados"),
+            "formula": (CALIBRACAO.get("formula") or {}).get("tipo", "max"),
+            "faixas": {"atencao": LIM_ATENCAO, "critico": LIM_CRITICO},
+            "auc": esc.get("auc"), "auc_antes": pad.get("auc"), "ap": esc.get("ap"), "ap_antes": pad.get("ap")}
 CHAVES_ACADEMICAS = ("w1_frequencia_invertida", "w2_queda_desempenho", "w3_desvio_padrao")
 
 # Parametros do modelo de projecao (placeholders a calibrar com dados reais)
@@ -93,9 +141,23 @@ PRIOR_PESO = 3                # quantas aulas de "evidencia" o prior vale
 SIGMA_NOTA_PRIOR = 1.2        # variacao esperada entre avaliacoes quando so ha 1 nota
 SIGMA_NOTA_MIN = 0.8          # piso da variacao entre avaliacoes (nunca assumir nota "certa")
 
+def _limiares():
+    """Cortes das faixas. Padrao 0,40 / 0,66. Calibrados (ML), valem a mesma ideia -- 40% e 66% de
+    chance REAL de reprovar -- so que traduzidos para a escala do score calibrado."""
+    try:
+        fx = (CALIBRACAO or {}).get("faixas") or {}
+        at, cr = float(fx["atencao"]), float(fx["critico"])
+        if 0.0 < at < cr <= 1.0:
+            return at, cr
+    except (KeyError, TypeError, ValueError):
+        pass
+    return 0.40, 0.66
+
+
+LIM_ATENCAO, LIM_CRITICO = _limiares()
 FAIXAS = [
-    (0.66, "risco critico", "#C62828"),
-    (0.40, "ponto de atencao", "#E65100"),
+    (LIM_CRITICO, "risco critico", "#C62828"),
+    (LIM_ATENCAO, "ponto de atencao", "#E65100"),
     (0.0, "regular", "#2E7D32"),
 ]
 
@@ -468,7 +530,11 @@ def calcular_risco_aluno(aluno, freq, notas, fin, pesos, financeiro=True, analis
     prob_reprov = max((a["prob"] for a in analises), default=0.0)
     certa = any((a["freq"] and a["freq"]["consumado"]) or (a["nota"] and a["nota"]["consumado"])
                 for a in analises)
-    score = round(min(max(score_ponderado, prob_reprov), 1.0), 3)
+    if MISTURA_BETA is None:
+        bruto = max(score_ponderado, prob_reprov)
+    else:                                   # formula calibrada: reprovacao consumada continua valendo 1
+        bruto = 1.0 if certa else MISTURA_BETA * score_ponderado + (1 - MISTURA_BETA) * prob_reprov
+    score = round(min(max(bruto, 0.0), 1.0), 3)
     rotulo, cor = classificar(score)
 
     if prob_reprov >= score_ponderado and (v_freq is not None or v_nota is not None):

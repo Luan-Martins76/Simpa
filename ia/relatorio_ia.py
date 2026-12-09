@@ -19,6 +19,12 @@ import os
 
 import requests
 
+from predicao import simpa_predicao as _sp
+
+
+def _br(v):
+    return f"{v:.2f}".replace(".", ",")
+
 OLLAMA_URL = os.environ.get("SIMPA_OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
 OLLAMA_MODELO = os.environ.get("SIMPA_OLLAMA_MODEL", "gemma3:4b")
 OLLAMA_TIMEOUT = int(os.environ.get("SIMPA_OLLAMA_TIMEOUT", "180"))
@@ -59,8 +65,8 @@ def montar_resumo(resultados, kpis, financeiro, grupos_materia, escopo, filtros)
     linhas += [
         "",
         f"TOTAL DE ALUNOS ANALISADOS: {len(resultados)}",
-        f"- risco crítico (score >= 0,66): {cont.get('risco critico', 0)}",
-        f"- ponto de atenção (0,40 a 0,65): {cont.get('ponto de atencao', 0)}",
+        f"- risco crítico (score >= {_br(_sp.LIM_CRITICO)}): {cont.get('risco critico', 0)}",
+        f"- ponto de atenção ({_br(_sp.LIM_ATENCAO)} até abaixo de {_br(_sp.LIM_CRITICO)}): {cont.get('ponto de atencao', 0)}",
         f"- regular: {cont.get('regular', 0)}",
         "",
         "INDICADORES GERAIS:",

@@ -129,6 +129,8 @@ select{appearance:none;padding-right:34px;background-image:url('data:image/svg+x
 .relia .espera{color:var(--mute);font-style:italic}
 .relia footer{margin-top:12px;font-size:.78rem;color:var(--mute)}
 
+.tag-ml{align-self:center;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;letter-spacing:.06em;border:1px solid rgba(255,255,255,.3);color:#cfd6ea;cursor:help}
+.tag-ml.on{background:#c4831a;border-color:#c4831a;color:#fff}
 /* pesos */
 details.pesos-panel{border:1px solid var(--line);border-radius:var(--radius);padding:0 18px;margin-bottom:22px;background:var(--paper)}
 details.pesos-panel summary{cursor:pointer;font-weight:600;color:var(--navy);padding:14px 0;list-style:none;display:flex;align-items:center;gap:8px}
@@ -258,6 +260,7 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
         <path d="M6 19.5h28" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>
       </svg>
       <h1>SIMPA</h1>
+      <span class="tag-ml" id="tagml" hidden></span>
     </div>
     <p class="sub" id="sub">Quem pode reprovar (menos de 75% de frequência ou média abaixo de 6) e ainda dá tempo de agir, com base só no que já aconteceu até o ciclo escolhido. Clique em um aluno para ver o que pesou no score.</p>
     <div class="chips" id="chips"></div>
@@ -424,6 +427,12 @@ async function iniciar(){
     try{await fetch("/logout",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf}})}catch(e){}
     location.href="/login";
   };
+  const mod=eu.modelo||{},tag=$("#tagml");
+  if(tag){
+    tag.hidden=false;tag.textContent=mod.ml?"ML":"PESOS PROVISÓRIOS";tag.classList.toggle("on",!!mod.ml);
+    const f=v=>v==null?"-":Number(v).toFixed(3).replace(".",",");
+    tag.title=mod.ml?`Pesos calibrados por aprendizado de máquina em ${mod.gerado_em} (dados: ${mod.dados}). Acerto (AUC) fora da amostra: ${f(mod.auc_antes)} → ${f(mod.auc)}.`:"Pesos ainda não calibrados com dados reais.";
+  }
   if(eu.professor)$("#sub").textContent="Alunos das suas turmas, ordenados por risco de reprovar nas suas disciplinas, com base no ciclo escolhido. Clique em um aluno para ver o que pesou no score.";
 
   // Ciclo do semestre: o sistema só enxerga o que aconteceu até o fim do ciclo escolhido.

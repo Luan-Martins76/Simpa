@@ -20,3 +20,9 @@ requests>=2.31,<3.0
 # Faker: gera nomes, e-mails e telefones fictícios (pt_BR) ao criar os bancos.
 # Só é usado em `python -m dados_prototipo.gerar_simpa_db`.
 Faker>=24.0
+
+# --- Calibração dos pesos com ML (só para rodar predicao/calibrar.py) -----------
+# O servidor NÃO precisa disso: ele só lê o predicao/pesos_calibrados.json já gerado.
+numpy>=1.26
+scipy>=1.11
+scikit-learn>=1.4

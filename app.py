@@ -236,7 +236,8 @@ def criar_app():
                        escopo=e.descricao, professor=e.e_professor,
                        financeiro=e.ve_financeiro, csrf=csrf_token(),
                        email=u.email, email_ativo=correio.configurado(),
-                       ciclos=predicao.N_CICLOS, ciclo_padrao=predicao.CICLO_PADRAO)
+                       ciclos=predicao.N_CICLOS, ciclo_padrao=predicao.CICLO_PADRAO,
+                       modelo=predicao.info_modelo())
 
     @app.get("/api/filtros")
     @login_obrigatorio(api=True)

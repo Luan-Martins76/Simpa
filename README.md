@@ -247,7 +247,7 @@ Depois de mudar dados ou regras de geração, apague os `.db` em `dados_prototip
 
 ## 📌 Próximos passos
 
-- Calibrar os pesos e os parâmetros do modelo com a secretaria e dados reais.
+- Rodar a calibração por ML (`predicao/calibrar.py`) com 1 ou 2 semestres **reais** fechados. Com dados sintéticos ela só prova que o pipeline funciona.
 - Trocar o gerador de dados sintéticos pela integração com o cadastro real.
 - Rodar o backtest no fim de cada período para medir a qualidade da previsão.
 
@@ -278,3 +278,29 @@ Depois de mudar dados ou regras de geração, apague os `.db` em `dados_prototip
   de um aluno das suas turmas. A sinalização some quando a coordenação registra algo depois dela.
 - **Onde fica:** `dados_prototipo/banco_dados/acompanhamento.db`, criado sozinho e separado do `dados.db` e do `acesso.db`.
   A IA recebe só os *estados* do acompanhamento, nunca a observação livre.
+
+## Calibração dos pesos com ML
+
+O ciclo 3 fecha as notas, então o sistema passa a saber **quem reprovou de verdade**. O `calibrar.py` usa isso
+para aprender os pesos: entrada = o que o sistema via no fim do ciclo 1 e 2, rótulo = reprovou no fim.
+
+```bash
+python -m predicao.calibrar                    # calibra e grava predicao/pesos_calibrados.json se houver ganho
+python -m predicao.calibrar --dry-run          # só mostra o relatório
+python -m predicao.calibrar --rotulo-dados "semestre 2026.1 (reais)"
+python -m predicao.calibrar --corte-atencao 0.30 --corte-critico 0.60   # cortes por capacidade de atendimento
+```
+
+- **Candidatos:** `padrao` (referência), `lr` (regressão logística), `otimizado` (pesos que minimizam a perda do score real) e
+  `mistura` (pesos + troca do `max` por `beta * sinais + (1 - beta) * probabilidade`). Com o `max`, a probabilidade sempre manda e
+  os pesos quase não importam; o ganho está na mistura.
+- **Validação:** cruzada em 5 dobras, **agrupada por aluno** (o mesmo aluno nunca está no treino e no teste). Só entram alunos
+  ainda recuperáveis (reprovação consumada já tem rótulo conhecido, seria vazamento).
+- **Trava:** o vencedor só substitui os pesos se superar o padrão em precisão média (AP) por pelo menos 0,005.
+- **Cortes calibrados:** "atenção" e "crítico" passam a significar 40% e 66% de chance **real** de reprovar, traduzidos para a escala do score.
+- **No painel:** a tag **ML** aparece no topo (com os dados de origem e o AUC no tooltip). Sem calibração, mostra *pesos provisórios*.
+- **Voltar ao placeholder:** `SIMPA_PESOS_PLACEHOLDER=1 python app.py` (ou apagar o JSON). O arquivo pode ser trocado com `SIMPA_CALIBRACAO=/caminho.json`.
+- **Resultado no protótipo (dados sintéticos):** AP 0,64 → 0,70 e AUC 0,833 → 0,844 fora da amostra; Brier 0,135 → 0,124. Com o mesmo número de
+  alunos atendidos o ganho de cobertura é pequeno; o grande ganho é a calibração (o "crítico" passa a acertar de 78% a 89%).
+- **Quando recalibrar:** no fim de cada semestre, depois que as notas do ciclo 3 fecharem. O `acompanhamento.db` ainda não entra
+  como variável: aluno acompanhado que passou parece falso alarme e contamina o rótulo (próximo passo).

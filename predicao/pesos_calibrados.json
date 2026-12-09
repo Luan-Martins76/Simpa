@@ -1,0 +1,75 @@
+{
+  "versao": 1,
+  "origem": "ml",
+  "metodo": "mistura",
+  "descricao": "Pesos calibrados com validacao cruzada agrupada por aluno; rotulo = reprovacao no fim do semestre.",
+  "gerado_em": "2026-12-09T14:12:43",
+  "dados": "sintetico (prototipo)",
+  "pesos": {
+    "w1_frequencia_invertida": 0.36,
+    "w2_queda_desempenho": 0.519,
+    "w3_desvio_padrao": 0.0196,
+    "w4_inadimplencia": 0.1014
+  },
+  "formula": {
+    "tipo": "mistura",
+    "beta": 0.9229
+  },
+  "faixas": {
+    "atencao": 0.41,
+    "critico": 0.57
+  },
+  "platt": {
+    "a": 6.7064,
+    "b": -3.1577
+  },
+  "treino": {
+    "observacoes": 25153,
+    "alunos": 12991,
+    "ciclos": [
+      1,
+      2
+    ],
+    "taxa_reprovacao": 0.247,
+    "piso_peso": 0.02,
+    "folds": 5
+  },
+  "metricas": {
+    "padrao": {
+      "auc": 0.8325543351806369,
+      "ap": 0.6409038805462414,
+      "recall_topo": 0.4519555770159343,
+      "brier": 0.13531371152033875
+    },
+    "escolhido": {
+      "auc": 0.8444289156962332,
+      "ap": 0.7017914092541723,
+      "recall_topo": 0.4633832287139868,
+      "brier": 0.1236626675779295
+    },
+    "por_ciclo_padrao": {
+      "1": {
+        "auc": 0.7754106227021638,
+        "ap": 0.5619072550259008,
+        "recall_topo": 0.3805737006532235
+      },
+      "2": {
+        "auc": 0.8928278241604442,
+        "ap": 0.7659131326326608,
+        "recall_topo": 0.5434621099554234
+      }
+    },
+    "por_ciclo_escolhido": {
+      "1": {
+        "auc": 0.7939085954929647,
+        "ap": 0.6354168841087553,
+        "recall_topo": 0.39676228344220393
+      },
+      "2": {
+        "auc": 0.8951066439573785,
+        "ap": 0.7778148363174815,
+        "recall_topo": 0.5505200594353641
+      }
+    }
+  }
+}
