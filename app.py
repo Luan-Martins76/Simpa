@@ -239,6 +239,140 @@ def criar_app():
                        ciclos=predicao.N_CICLOS, ciclo_padrao=predicao.CICLO_PADRAO,
                        modelo=predicao.info_modelo())
 
+    # ---- calibração dos pesos por ML (só a conta admin) ----------------------------------------
+    # O cálculo leva ~10 s, então roda numa thread e o painel consulta o andamento. A proposta fica na
+    # memória do servidor: "aplicar" grava EXATAMENTE a que o admin viu, sem recalcular.
+    calib = {"estado": "ocioso", "inicio": None, "fim": None, "proposta": None, "erro": None, "params": None}
+    calib_lock = threading.Lock()          # protege o dicionário acima e serializa aplicar/reverter
+
+    def so_admin():
+        if g.usuario.perfil != "admin":
+            return jsonify(erro="sem_permissao", mensagem="Só a conta de administração calibra o modelo."), 403
+        return None
+
+    def estado_atual():
+        c = predicao.CALIBRACAO or {}
+        return {"pesos": dict(predicao.PESOS_PADRAO),
+                "formula": {"tipo": "mistura" if predicao.MISTURA_BETA is not None else "max",
+                            "beta": predicao.MISTURA_BETA},
+                "faixas": {"atencao": predicao.LIM_ATENCAO, "critico": predicao.LIM_CRITICO},
+                "dados": c.get("dados"), "gerado_em": str(c.get("gerado_em", ""))[:10] or None,
+                "aplicado_por": c.get("aplicado_por")}
+
+    def resumo_proposta(pr):
+        v = pr["validacao"]
+        cands = [{"nome": n, "auc": x["geral"]["auc"], "ap": x["geral"]["ap"],
+                  "recall_topo": x["geral"]["recall_topo"], "brier": x["geral"]["brier"],
+                  "auc_ciclos": [x["por_ciclo"][c]["auc"] for c in sorted(x["por_ciclo"])]}
+                 for n, x in v.items()]
+        reg = pr["registro"]
+        return {"observacoes": pr["observacoes"], "alunos": pr["alunos"], "taxa_reprovacao": pr["taxa_reprovacao"],
+                "candidatos": cands, "melhor": pr["melhor"], "ganho_ap": pr["ganho_ap"], "ganho_min": pr["ganho_min"],
+                "promove": pr["promove"],
+                "proposto": None if reg is None else {"pesos": reg["pesos"], "formula": reg["formula"],
+                                                      "faixas": reg["faixas"], "dados": reg["dados"]}}
+
+    def estado_calibracao():
+        with calib_lock:
+            return {"estado": calib["estado"], "erro": calib["erro"], "params": calib["params"],
+                    "resultado": resumo_proposta(calib["proposta"]) if calib["proposta"] else None,
+                    "atual": estado_atual(), "modelo": predicao.info_modelo()}
+
+    def rodar_calibracao(params):
+        try:
+            from predicao import calibrar          # import tardio: numpy/scikit-learn só são exigidos aqui
+        except ImportError:
+            with calib_lock:
+                calib.update(estado="erro", fim=time.time(), proposta=None,
+                             erro="Faltam as bibliotecas de ML no servidor: pip install numpy scipy scikit-learn")
+            return
+        try:
+            proposta = calibrar.calcular_proposta(DB_DADOS_PATH, **params)
+            with calib_lock:
+                calib.update(estado="pronto", fim=time.time(), proposta=proposta, erro=None)
+        except calibrar.CalibracaoErro as e:
+            with calib_lock:
+                calib.update(estado="erro", fim=time.time(), proposta=None, erro=str(e))
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            with calib_lock:
+                calib.update(estado="erro", fim=time.time(), proposta=None,
+                             erro="Falha inesperada ao calibrar. Veja o log do servidor.")
+
+    @app.get("/api/calibracao")
+    @login_obrigatorio(api=True)
+    def api_calibracao():
+        negado = so_admin()
+        return negado or jsonify(estado_calibracao())
+
+    @app.post("/api/calibracao/simular")
+    @login_obrigatorio(api=True)
+    def api_calibracao_simular():
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        negado = so_admin()
+        if negado:
+            return negado
+        corpo = request.get_json(silent=True) or {}
+        try:
+            at = float(corpo.get("corte_atencao", 0.40))
+            cr = float(corpo.get("corte_critico", 0.66))
+        except (TypeError, ValueError):
+            return jsonify(erro="parametro", mensagem="Os cortes precisam ser números."), 400
+        if not (0.05 <= at < cr <= 0.95):
+            return jsonify(erro="parametro", mensagem="Use 5% ≤ atenção < crítico ≤ 95%."), 400
+        rotulo = "".join(ch for ch in str(corpo.get("rotulo_dados") or "") if ch.isprintable()).strip()[:80]
+        params = {"corte_atencao": at, "corte_critico": cr, "rotulo_dados": rotulo or "sintetico (prototipo)"}
+        with calib_lock:
+            if calib["estado"] == "rodando":
+                return jsonify(erro="ocupado", mensagem="Já há uma calibração em andamento."), 409
+            calib.update(estado="rodando", inicio=time.time(), fim=None, proposta=None, erro=None, params=params)
+        threading.Thread(target=rodar_calibracao, args=(params,), daemon=True).start()
+        return jsonify(estado="rodando"), 202
+
+    @app.post("/api/calibracao/aplicar")
+    @login_obrigatorio(api=True)
+    def api_calibracao_aplicar():
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        negado = so_admin()
+        if negado:
+            return negado
+        with calib_lock:
+            pr = calib["proposta"] if calib["estado"] == "pronto" else None
+            if pr is None or pr["registro"] is None:
+                return jsonify(erro="nada_para_aplicar",
+                               mensagem="Não há proposta com ganho para aplicar. Rode a simulação."), 409
+            from predicao import calibrar
+            reg = dict(pr["registro"])
+            reg["aplicado_por"] = g.usuario.login
+            reg["aplicado_em"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+            calibrar.gravar_registro(reg)
+            info = predicao.recarregar_calibracao()
+            calib.update(estado="ocioso", proposta=None, erro=None, fim=time.time())
+        print(f"[calibracao] {g.usuario.login} aplicou os pesos calibrados (método {reg['metodo']}).")
+        return jsonify(modelo=info, atual=estado_atual())
+
+    @app.post("/api/calibracao/reverter")
+    @login_obrigatorio(api=True)
+    def api_calibracao_reverter():
+        if not csrf_ok():
+            return jsonify(erro="csrf"), 400
+        negado = so_admin()
+        if negado:
+            return negado
+        with calib_lock:
+            if calib["estado"] == "rodando":
+                return jsonify(erro="ocupado", mensagem="Aguarde a calibração em andamento terminar."), 409
+            arq = predicao.ARQ_CALIBRACAO
+            if os.path.exists(arq):
+                os.replace(arq, str(arq) + ".anterior")      # guarda para poder desfazer
+            info = predicao.recarregar_calibracao()
+            calib.update(estado="ocioso", proposta=None, erro=None)
+        print(f"[calibracao] {g.usuario.login} voltou aos pesos provisórios.")
+        return jsonify(modelo=info, atual=estado_atual())
+
     @app.get("/api/filtros")
     @login_obrigatorio(api=True)
     def api_filtros():

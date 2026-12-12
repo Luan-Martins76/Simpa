@@ -3,7 +3,7 @@
   "origem": "ml",
   "metodo": "mistura",
   "descricao": "Pesos calibrados com validacao cruzada agrupada por aluno; rotulo = reprovacao no fim do semestre.",
-  "gerado_em": "2026-12-09T14:12:43",
+  "gerado_em": "2026-12-10T12:47:30",
   "dados": "sintetico (prototipo)",
   "pesos": {
     "w1_frequencia_invertida": 0.36,
@@ -16,8 +16,8 @@
     "beta": 0.9229
   },
   "faixas": {
-    "atencao": 0.41,
-    "critico": 0.57
+    "atencao": 0.729,
+    "critico": 0.798
   },
   "platt": {
     "a": 6.7064,
@@ -32,7 +32,9 @@
     ],
     "taxa_reprovacao": 0.247,
     "piso_peso": 0.02,
-    "folds": 5
+    "folds": 5,
+    "corte_atencao": 0.85,
+    "corte_critico": 0.9
   },
   "metricas": {
     "padrao": {
@@ -71,5 +73,7 @@
         "recall_topo": 0.5505200594353641
       }
     }
-  }
+  },
+  "aplicado_por": "dev",
+  "aplicado_em": "2026-12-10T12:48:05"
 }

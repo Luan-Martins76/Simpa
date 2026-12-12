@@ -131,6 +131,28 @@ select{appearance:none;padding-right:34px;background-image:url('data:image/svg+x
 
 .tag-ml{align-self:center;margin-left:10px;padding:3px 9px;border-radius:999px;font-size:.7rem;font-weight:700;letter-spacing:.06em;border:1px solid rgba(255,255,255,.3);color:#cfd6ea;cursor:help}
 .tag-ml.on{background:#c4831a;border-color:#c4831a;color:#fff}
+.dlgml{border:1px solid var(--line);border-radius:var(--radius);padding:0;max-width:740px;width:calc(100% - 28px);box-shadow:0 24px 70px rgba(10,18,38,.35);color:var(--ink);background:var(--paper)}
+.dlgml::backdrop{background:rgba(10,18,38,.55)}
+.dlgml .dl{padding:22px 24px 24px;max-height:86vh;overflow:auto}
+.dlgml h2{font-family:var(--serif);font-weight:500;font-size:1.35rem;margin:0 0 4px;color:var(--navy)}
+.dlgml .dl-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.dlgml .x{font:inherit;border:0;background:transparent;font-size:1.2rem;cursor:pointer;color:var(--mute);padding:2px 8px;border-radius:6px}
+.dlgml .x:hover{background:var(--navy-soft)}
+.dlgml .atual{color:var(--mute);font-size:.88rem;margin:0 0 14px}
+.dlgml .campos{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.dlgml .campos label{display:block;font-size:.76rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.dlgml .campos input{width:100%;box-sizing:border-box;margin-top:4px;text-transform:none;letter-spacing:0;font-weight:400}
+.dlgml .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.dlgml .msg{border-radius:var(--radius-sm);padding:10px 14px;font-size:.9rem;margin:0 0 12px;background:var(--navy-soft);color:var(--navy)}
+.dlgml .msg.erro{background:#fdecea;color:#8c1c13}
+.dlgml .msg.ok{background:#e8f5e9;color:#1b5e20}
+.dlgml .msg.aviso{background:#fff4e0;color:#8a5a00}
+.dlgml table{width:100%;border-collapse:collapse;font-size:.86rem;margin:0 0 14px}
+.dlgml th,.dlgml td{font-family:var(--sans);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.dlgml th{font-size:.72rem;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+.dlgml tr.venc td{font-weight:700;color:var(--navy)}
+.dlgml h3{font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:16px 0 6px}
+@media(max-width:560px){.dlgml .campos{grid-template-columns:1fr}}
 /* pesos */
 details.pesos-panel{border:1px solid var(--line);border-radius:var(--radius);padding:0 18px;margin-bottom:22px;background:var(--paper)}
 details.pesos-panel summary{cursor:pointer;font-weight:600;color:var(--navy);padding:14px 0;list-style:none;display:flex;align-items:center;gap:8px}
@@ -249,6 +271,7 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
     <div class="userbar">
       <div id="quem" aria-live="polite"></div>
       <a href="/privacidade">Privacidade</a>
+      <button type="button" id="btnml" hidden>Calibração ML</button>
       <button type="button" id="sair">Sair</button>
     </div>
     <div class="brand">
@@ -262,7 +285,7 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
       <h1>SIMPA</h1>
       <span class="tag-ml" id="tagml" hidden></span>
     </div>
-    <p class="sub" id="sub">Quem pode reprovar (menos de 75% de frequência ou média abaixo de 6) e ainda dá tempo de agir, com base só no que já aconteceu até o ciclo escolhido. Clique em um aluno para ver o que pesou no score.</p>
+  
     <div class="chips" id="chips"></div>
   </div>
 </header>
@@ -376,6 +399,26 @@ h3{margin:22px 0 8px;font-size:.8rem;font-weight:600;color:var(--mute);padding-t
 </section>
 </main>
 
+<dialog id="dlgml" class="dlgml" aria-labelledby="mltit">
+  <div class="dl">
+    <div class="dl-top">
+      <div><h2 id="mltit">Calibração dos pesos por ML</h2>
+      <p class="atual" id="mlatual"></p></div>
+      <button type="button" class="x" id="mlfechar" aria-label="Fechar">✕</button>
+    </div>
+    <div class="campos">
+      <label>Origem dos dados<input id="mlrotulo" maxlength="80" placeholder="ex.: semestre 2026.1 (reais)"></label>
+      <label>Atenção (% chance)<input id="mlat" type="number" min="5" max="94" value="40"></label>
+      <label>Crítico (% chance)<input id="mlcr" type="number" min="6" max="95" value="66"></label>
+    </div>
+    <div class="acoes">
+      <button type="button" class="btn solid" id="mlsim">Simular calibração</button>
+      <button type="button" class="btn ghost" id="mlapl" disabled>Aplicar</button>
+      <button type="button" class="btn ghost" id="mlrev" hidden>Voltar aos pesos provisórios</button>
+    </div>
+    <div id="mlsaida" aria-live="polite"></div>
+  </div>
+</dialog>
 <script>
 const NOMES={frequencia_invertida:"Risco de reprovar por falta",queda_desempenho:"Risco de reprovar por média",desvio_padrao:"Instabilidade das notas",inadimplencia:"Inadimplência"};
 const ROT={"risco critico":["critico","Risco crítico"],"ponto de atencao":["atencao","Ponto de atenção"],"regular":["regular","Regular"]};
@@ -414,6 +457,106 @@ async function api(url){
   return r.json();
 }
 
+function pintarTag(){
+  const mod=eu.modelo||{},tag=$("#tagml");
+  if(!tag)return;
+  tag.hidden=false;tag.textContent=mod.ml?"ML":"PESOS PROVISÓRIOS";tag.classList.toggle("on",!!mod.ml);
+  const f=v=>v==null?"-":Number(v).toFixed(3).replace(".",",");
+  tag.title=mod.ml?`Pesos calibrados por aprendizado de máquina em ${mod.gerado_em} (dados: ${mod.dados}). Acerto (AUC) fora da amostra: ${f(mod.auc_antes)} → ${f(mod.auc)}.`:"Pesos ainda não calibrados com dados reais.";
+}
+
+// ---- Calibração por ML (só a conta admin; o servidor também confere) ----
+const ML_NOMES={padrao:"Padrão (atual)",lr:"Regressão logística",otimizado:"Pesos otimizados",mistura:"Mistura (pesos + fórmula)"};
+const ML_PESOS={w1_frequencia_invertida:"Frequência",w2_queda_desempenho:"Nota",w3_desvio_padrao:"Instabilidade",w4_inadimplencia:"Inadimplência"};
+let mlTimer=null;
+const n3=v=>v==null?"-":Number(v).toFixed(3).replace(".",","),n2=v=>v==null?"-":Number(v).toFixed(2).replace(".",","),pc=v=>Math.round(v*100)+"%";
+const formulaTxt=f=>f&&f.tipo==="mistura"?`${pc(f.beta)} sinais + ${pc(1-f.beta)} probabilidade`:"máximo entre sinais e probabilidade";
+async function mlPost(url,corpo){
+  const r=await fetch(url,{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(corpo||{})});
+  if(r.status===401){location.href="/login";throw new Error("sessao expirada")}
+  let d={};try{d=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(d.mensagem||("Erro "+r.status));
+  return d;
+}
+function mlMsg(txt,tipo){$("#mlsaida").innerHTML=txt?`<p class="msg ${tipo||""}">${esc(txt)}</p>`:""}
+function mlAtual(a,m){
+  const dados=a.dados?`, dados: ${esc(a.dados)}`:"";
+  $("#mlatual").innerHTML=m&&m.ml
+    ?`Em uso: calibração de ${esc(a.gerado_em||"")}${dados}. Fórmula: ${esc(formulaTxt(a.formula))}.`
+    :"Em uso: pesos provisórios (ainda sem calibração).";
+  $("#mlrev").hidden=!(m&&m.ml);
+}
+function mlRender(s){
+  mlAtual(s.atual,s.modelo);
+  const sim=$("#mlsim"),apl=$("#mlapl");
+  sim.disabled=s.estado==="rodando";apl.disabled=true;
+  if(s.estado==="rodando"){mlMsg("Calculando… leva cerca de 10 segundos.");return}
+  if(s.estado==="erro"){mlMsg(s.erro||"Não foi possível calibrar.","erro");return}
+  const r=s.resultado;
+  if(s.estado!=="pronto"||!r){return}
+  const linhas=r.candidatos.map(c=>`<tr class="${c.nome===r.melhor&&r.promove?"venc":""}"><td>${esc(ML_NOMES[c.nome]||c.nome)}</td><td>${n3(c.auc)}</td><td>${n3(c.ap)}</td><td>${pc(c.recall_topo)}</td><td>${n3(c.brier)}</td></tr>`).join("");
+  let h=`<p class="msg ${r.promove?"ok":"aviso"}">${r.promove
+    ?`Melhor candidato: <b>${esc(ML_NOMES[r.melhor]||r.melhor)}</b>. Ganho de precisão média sobre o atual: <b>+${n3(r.ganho_ap)}</b> (mínimo exigido ${n3(r.ganho_min)}).`
+    :`Nenhum candidato superou o padrão por margem suficiente (melhor ganho: ${n3(r.ganho_ap)}; mínimo ${n3(r.ganho_min)}). Nada será alterado.`}</p>`;
+  h+=`<h3>Resultado fora da amostra · ${r.observacoes.toLocaleString("pt-BR")} observações de ${r.alunos.toLocaleString("pt-BR")} alunos</h3>
+  <table><thead><tr><th>Candidato</th><th>AUC</th><th>AP</th><th>Recall top 15%</th><th>Brier</th></tr></thead><tbody>${linhas}</tbody></table>`;
+  if(r.promove&&r.proposto){
+    const at=s.atual,p=r.proposto;
+    const pl=Object.keys(ML_PESOS).map(k=>`<tr><td>${ML_PESOS[k]}</td><td>${n2(at.pesos[k])}</td><td>${n2(p.pesos[k])}</td></tr>`).join("");
+    h+=`<h3>O que muda</h3><table><thead><tr><th>Item</th><th>Em uso</th><th>Proposto</th></tr></thead><tbody>${pl}
+      <tr><td>Fórmula</td><td>${esc(formulaTxt(at.formula))}</td><td>${esc(formulaTxt(p.formula))}</td></tr>
+      <tr><td>Corte de atenção</td><td>${n2(at.faixas.atencao)}</td><td>${n2(p.faixas.atencao)}</td></tr>
+      <tr><td>Corte crítico</td><td>${n2(at.faixas.critico)}</td><td>${n2(p.faixas.critico)}</td></tr></tbody></table>`;
+    if(/sint/i.test(p.dados||""))h+=`<p class="msg aviso">Origem informada: dados sintéticos. Serve para demonstração, não para decidir pesos reais.</p>`;
+    apl.disabled=false;
+  }
+  $("#mlsaida").innerHTML=h;
+}
+async function mlBuscar(){
+  const s=await api("/api/calibracao");
+  mlRender(s);
+  if(s.estado==="rodando"){clearTimeout(mlTimer);mlTimer=setTimeout(()=>mlBuscar().catch(()=>{}),1500)}
+  return s;
+}
+async function abrirML(){
+  const d=$("#dlgml");
+  if(!d.open)d.showModal();
+  try{
+    const s=await mlBuscar();
+    if(s.atual&&s.atual.dados&&!$("#mlrotulo").value)$("#mlrotulo").value=s.atual.dados;
+  }catch(e){mlMsg("Não foi possível abrir a calibração.","erro")}
+}
+$("#mlfechar").onclick=()=>$("#dlgml").close();
+$("#dlgml").addEventListener("close",()=>clearTimeout(mlTimer));
+$("#mlsim").onclick=async()=>{
+  const at=Number($("#mlat").value)/100,cr=Number($("#mlcr").value)/100;
+  if(!(at>=0.05&&at<cr&&cr<=0.95)){mlMsg("Use 5% ≤ atenção < crítico ≤ 95%.","erro");return}
+  try{
+    await mlPost("/api/calibracao/simular",{rotulo_dados:$("#mlrotulo").value,corte_atencao:at,corte_critico:cr});
+    mlMsg("Calculando… leva cerca de 10 segundos.");$("#mlsim").disabled=true;$("#mlapl").disabled=true;
+    clearTimeout(mlTimer);mlTimer=setTimeout(()=>mlBuscar().catch(()=>{}),1200);
+  }catch(e){mlMsg(e.message,"erro")}
+};
+$("#mlapl").onclick=async()=>{
+  if(!confirm("Aplicar esta calibração agora? Os scores e as faixas de todos os usuários mudam imediatamente."))return;
+  $("#mlapl").disabled=true;
+  try{
+    const d=await mlPost("/api/calibracao/aplicar");
+    eu.modelo=d.modelo;pintarTag();mlAtual(d.atual,d.modelo);
+    mlMsg("Calibração aplicada. A lista já está usando os novos pesos.","ok");
+    carregar();
+  }catch(e){mlMsg(e.message,"erro")}
+};
+$("#mlrev").onclick=async()=>{
+  if(!confirm("Voltar aos pesos provisórios? O arquivo atual fica guardado como .anterior."))return;
+  try{
+    const d=await mlPost("/api/calibracao/reverter");
+    eu.modelo=d.modelo;pintarTag();mlAtual(d.atual,d.modelo);
+    mlMsg("Voltou aos pesos provisórios.","ok");
+    carregar();
+  }catch(e){mlMsg(e.message,"erro")}
+};
+
 async function iniciar(){
   try{
     const [a,b]=await Promise.all([api("/api/me"),api("/api/filtros")]);
@@ -427,12 +570,8 @@ async function iniciar(){
     try{await fetch("/logout",{method:"POST",credentials:"same-origin",headers:{"X-CSRF-Token":eu.csrf}})}catch(e){}
     location.href="/login";
   };
-  const mod=eu.modelo||{},tag=$("#tagml");
-  if(tag){
-    tag.hidden=false;tag.textContent=mod.ml?"ML":"PESOS PROVISÓRIOS";tag.classList.toggle("on",!!mod.ml);
-    const f=v=>v==null?"-":Number(v).toFixed(3).replace(".",",");
-    tag.title=mod.ml?`Pesos calibrados por aprendizado de máquina em ${mod.gerado_em} (dados: ${mod.dados}). Acerto (AUC) fora da amostra: ${f(mod.auc_antes)} → ${f(mod.auc)}.`:"Pesos ainda não calibrados com dados reais.";
-  }
+  pintarTag();
+  if(eu.perfil==="admin"){$("#btnml").hidden=false;$("#btnml").onclick=abrirML}
   if(eu.professor)$("#sub").textContent="Alunos das suas turmas, ordenados por risco de reprovar nas suas disciplinas, com base no ciclo escolhido. Clique em um aluno para ver o que pesou no score.";
 
   // Ciclo do semestre: o sistema só enxerga o que aconteceu até o fim do ciclo escolhido.

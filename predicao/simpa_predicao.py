@@ -162,6 +162,25 @@ FAIXAS = [
 ]
 
 
+def recarregar_calibracao():
+    """Relê o JSON de pesos calibrados e aplica no processo em execução, sem reiniciar o servidor.
+    Esvazia os caches de resultado (o score muda). Com vários processos, cada um precisa recarregar."""
+    global CALIBRACAO, MISTURA_BETA, LIM_ATENCAO, LIM_CRITICO
+    novo = _carregar_calibracao()
+    with _lock:
+        CALIBRACAO = novo
+        PESOS_PADRAO.clear()                       # no lugar, para quem guardou a referencia ao dict
+        PESOS_PADRAO.update(novo["pesos"] if novo else PESOS_ORIGINAIS)
+        MISTURA_BETA = _beta_mistura()
+        LIM_ATENCAO, LIM_CRITICO = _limiares()
+        FAIXAS[:] = [(LIM_CRITICO, "risco critico", "#C62828"),
+                     (LIM_ATENCAO, "ponto de atencao", "#E65100"),
+                     (0.0, "regular", "#2E7D32")]
+        _cache["res"].clear()
+        _cache["doc"].clear()
+    return info_modelo()
+
+
 def classificar(score):
     for limiar, rotulo, cor in FAIXAS:
         if score >= limiar:

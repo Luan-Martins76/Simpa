@@ -299,6 +299,12 @@ python -m predicao.calibrar --corte-atencao 0.30 --corte-critico 0.60   # cortes
 - **Trava:** o vencedor só substitui os pesos se superar o padrão em precisão média (AP) por pelo menos 0,005.
 - **Cortes calibrados:** "atenção" e "crítico" passam a significar 40% e 66% de chance **real** de reprovar, traduzidos para a escala do score.
 - **No painel:** a tag **ML** aparece no topo (com os dados de origem e o AUC no tooltip). Sem calibração, mostra *pesos provisórios*.
+- **Pelo painel (só a conta `dev`/admin):** o botão **Calibração ML**, no topo, abre o painel de calibração. Fluxo: **Simular**
+  (roda em segundo plano, ~10 s, e mostra os candidatos, as métricas fora da amostra e o que muda) → **Aplicar** (grava exatamente a
+  proposta que foi vista e vale na hora, sem reiniciar o servidor) ou **Voltar aos pesos provisórios**. Só aplica se houver ganho mínimo;
+  o arquivo anterior fica em `pesos_calibrados.json.anterior` e o JSON registra quem aplicou e quando. Exige as bibliotecas de ML no
+  servidor (`pip install numpy scipy scikit-learn`). Rotas (todas só admin, POST com CSRF): `GET /api/calibracao`,
+  `POST /api/calibracao/simular`, `/aplicar`, `/reverter`. Com vários processos do servidor, cada um precisa recarregar.
 - **Voltar ao placeholder:** `SIMPA_PESOS_PLACEHOLDER=1 python app.py` (ou apagar o JSON). O arquivo pode ser trocado com `SIMPA_CALIBRACAO=/caminho.json`.
 - **Resultado no protótipo (dados sintéticos):** AP 0,64 → 0,70 e AUC 0,833 → 0,844 fora da amostra; Brier 0,135 → 0,124. Com o mesmo número de
   alunos atendidos o ganho de cobertura é pequeno; o grande ganho é a calibração (o "crítico" passa a acertar de 78% a 89%).

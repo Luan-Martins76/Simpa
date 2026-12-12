@@ -42,6 +42,8 @@ Para voltar aos pesos placeholder sem apagar nada: SIMPA_PESOS_PLACEHOLDER=1 pyt
 """
 import argparse
 import json
+import os
+import shutil
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -70,6 +72,10 @@ CHAVES = [c for _, c in SINAIS]
 FRACAO_TOPO = 0.15          # "recall no top 15%": dos que reprovam, quantos estao entre os 15% de maior score
 GANHO_MIN_AP = 0.005        # ganho minimo de precisao media (AP) para trocar os pesos
 SEMENTE = 7
+
+
+class CalibracaoErro(Exception):
+    """Falha esperada da calibracao (poucos dados, conta que nao bate...). A mensagem e para o usuario."""
 
 
 # ----------------------------------------------------------------------------------------------
@@ -223,9 +229,71 @@ def conferir_reproducao(d):
     s = score_com_pesos(d["V"], d["M"], d["P"], w, sp.MISTURA_BETA)   # formula que o sistema esta usando agora
     erro = float(np.abs(s - d["S"]).max())
     if erro > 0.01:
-        raise SystemExit(f"A conta do calibrar nao bate com o score do sistema (erro max {erro:.3f}). "
-                         "O modelo de score mudou? Ajuste score_com_pesos antes de calibrar.")
+        raise CalibracaoErro(f"A conta do calibrar nao bate com o score do sistema (erro max {erro:.3f}). "
+                             "O modelo de score mudou? Ajuste score_com_pesos antes de calibrar.")
     return erro
+
+
+def calcular_proposta(db_path, folds=5, piso=0.02, ganho_min=GANHO_MIN_AP, forcar=False,
+                      corte_atencao=0.40, corte_critico=0.66, rotulo_dados="sintetico (prototipo)"):
+    """Roda a calibracao inteira SEM gravar nada e devolve a proposta (dict). E o que a CLI e o botao do
+    painel usam. `proposta["registro"]` so existe quando um candidato supera o padrao (ou com `forcar`)."""
+    if not (0.0 < corte_atencao < corte_critico < 1.0):
+        raise CalibracaoErro("Os cortes precisam respeitar 0 < atencao < critico < 1.")
+    np.random.seed(SEMENTE)
+    d = coletar(db_path)
+    n, n_alunos, pos = len(d["y"]), len(set(d["id"])), float(d["y"].mean()) if len(d["y"]) else 0.0
+    if n == 0:
+        raise CalibracaoErro("Nao ha observacoes de ciclos 1 e 2 com aluno ainda recuperavel.")
+    erro = conferir_reproducao(d)
+    if d["y"].sum() < 50 or (d["y"] == 0).sum() < 50:
+        raise CalibracaoErro("Poucos exemplos de uma das classes (menos de 50): nao calibra com seguranca.")
+
+    val = validar(d, piso, max(2, min(folds, n_alunos)))
+    melhor = max(val, key=lambda k: val[k]["geral"]["ap"])
+    ganho = val[melhor]["geral"]["ap"] - val["padrao"]["geral"]["ap"]
+    promove = melhor != "padrao" and (ganho >= ganho_min or forcar)
+    proposta = {"observacoes": n, "alunos": n_alunos, "taxa_reprovacao": pos, "erro_conferencia": erro,
+                "validacao": val, "melhor": melhor, "ganho_ap": float(ganho), "ganho_min": ganho_min,
+                "promove": bool(promove), "registro": None}
+    if not promove:
+        return proposta
+
+    w, beta = CANDIDATOS[melhor](d, np.arange(n), piso)
+    a, b = platt(score_com_pesos(d["V"], d["M"], d["P"], w, beta), d["y"])
+    if a <= 0:
+        raise CalibracaoErro("A curva de calibracao saiu invertida (a <= 0): o score nao separa quem reprova. Nao grava.")
+    faixas = {nome: round(float(np.clip((np.log(p / (1 - p)) - b) / a, 0.05, 0.99)), 3)
+              for nome, p in (("atencao", corte_atencao), ("critico", corte_critico))}
+    pesos = {c: round(float(x), 4) for c, x in zip(CHAVES, w)}
+    maior = CHAVES[int(np.argmax(w))]
+    pesos[maior] = round(pesos[maior] + round(1 - sum(pesos.values()), 4), 4)       # soma exata 1
+    formula = {"tipo": "mistura", "beta": round(float(beta), 4)} if beta is not None else {"tipo": "max"}
+    proposta["registro"] = {
+        "versao": 1, "origem": "ml", "metodo": melhor,
+        "descricao": "Pesos calibrados com validacao cruzada agrupada por aluno; rotulo = reprovacao no fim do semestre.",
+        "gerado_em": datetime.now().isoformat(timespec="seconds"),
+        "dados": rotulo_dados,
+        "pesos": pesos, "formula": formula, "faixas": faixas,
+        "platt": {"a": round(a, 4), "b": round(b, 4)},
+        "treino": {"observacoes": n, "alunos": n_alunos, "ciclos": list(range(1, sp.N_CICLOS)),
+                   "taxa_reprovacao": round(pos, 4), "piso_peso": piso, "folds": folds,
+                   "corte_atencao": corte_atencao, "corte_critico": corte_critico},
+        "metricas": {"padrao": val["padrao"]["geral"], "escolhido": val[melhor]["geral"],
+                     "por_ciclo_padrao": val["padrao"]["por_ciclo"], "por_ciclo_escolhido": val[melhor]["por_ciclo"]},
+    }
+    return proposta
+
+
+def gravar_registro(registro, caminho=None):
+    """Grava o JSON de forma atomica e guarda o anterior em <arquivo>.anterior (para poder desfazer)."""
+    caminho = Path(caminho or sp.ARQ_CALIBRACAO)
+    if caminho.exists():
+        shutil.copy2(caminho, str(caminho) + ".anterior")
+    tmp = caminho.with_suffix(".tmp")
+    tmp.write_text(json.dumps(registro, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, caminho)
+    return caminho
 
 
 def main():
@@ -247,69 +315,38 @@ def main():
                     help="Origem dos dados, aparece no painel. Ex.: 'semestre 2026.1 (reais)'")
     args = ap.parse_args()
 
-    np.random.seed(SEMENTE)
-    d = coletar(args.db)
-    n, n_alunos, pos = len(d["y"]), len(set(d["id"])), float(d["y"].mean())
-    erro = conferir_reproducao(d)
-    print(f"Dados: {n} observacoes de {n_alunos} alunos (ciclos 1 a {sp.N_CICLOS - 1}); "
-          f"{pos:.0%} reprovam no fim. Conferencia do score: erro max {erro:.4f}.")
-    if d["y"].sum() < 50 or (d["y"] == 0).sum() < 50:
-        raise SystemExit("Poucos exemplos de uma das classes (menos de 50): nao calibra com seguranca.")
-
-    val = validar(d, args.piso, min(args.folds, n_alunos))
+    try:
+        pr = calcular_proposta(args.db, args.folds, args.piso, args.ganho_min, args.forcar,
+                               args.corte_atencao, args.corte_critico, args.rotulo_dados)
+    except CalibracaoErro as e:
+        raise SystemExit(str(e))
+    val = pr["validacao"]
+    print(f"Dados: {pr['observacoes']} observacoes de {pr['alunos']} alunos (ciclos 1 a {sp.N_CICLOS - 1}); "
+          f"{pr['taxa_reprovacao']:.0%} reprovam no fim. Conferencia do score: erro max {pr['erro_conferencia']:.4f}.")
     print(f"\nValidacao cruzada ({args.folds} dobras, agrupada por aluno) - resultados FORA da amostra:\n")
     print(f"{'candidato':<11}{'AUC':>7}{'AP':>7}{'recall top15%':>15}{'Brier':>8}   AUC ciclo 1 / 2")
     for nome, v in val.items():
         g, pc = v["geral"], v["por_ciclo"]
         print(f"{nome:<11}{g['auc']:>7.3f}{g['ap']:>7.3f}{g['recall_topo']:>14.0%}{g['brier']:>9.3f}   "
               + " / ".join(f"{pc[c]['auc']:.3f}" for c in sorted(pc)))
-
-    melhor = max(val, key=lambda k: val[k]["geral"]["ap"])
-    ganho = val[melhor]["geral"]["ap"] - val["padrao"]["geral"]["ap"]
-    promove = melhor != "padrao" and (ganho >= args.ganho_min or args.forcar)
-    print(f"\nMelhor: {melhor} (ganho de AP sobre o padrao: {ganho:+.3f}; minimo exigido {args.ganho_min}).")
-    if not promove:
+    print(f"\nMelhor: {pr['melhor']} (ganho de AP sobre o padrao: {pr['ganho_ap']:+.3f}; minimo exigido {args.ganho_min}).")
+    reg = pr["registro"]
+    if reg is None:
         print("Sem ganho suficiente: os pesos atuais continuam valendo. Nada foi gravado.")
         return
-
-    todos = np.arange(n)
-    w, beta = CANDIDATOS[melhor](d, todos, args.piso)
-    a, b = platt(score_com_pesos(d["V"], d["M"], d["P"], w, beta), d["y"])
-    if a <= 0:
-        raise SystemExit("A curva de calibracao saiu invertida (a <= 0): o score nao separa quem reprova. Nao grava.")
-    faixas = {nome: round(float(np.clip((np.log(p / (1 - p)) - b) / a, 0.05, 0.99)), 3)
-              for nome, p in (("atencao", args.corte_atencao), ("critico", args.corte_critico))}
-    pesos = {c: round(float(x), 4) for c, x in zip(CHAVES, w)}
-    resto = round(1 - sum(pesos.values()), 4)
-    pesos[CHAVES[int(np.argmax(w))]] = round(pesos[CHAVES[int(np.argmax(w))]] + resto, 4)   # soma exata 1
-
-    formula = ({"tipo": "mistura", "beta": round(float(beta), 4)} if beta is not None else {"tipo": "max"})
-    print(f"\nFormula: {'mistura, beta = %.2f (%.0f%% sinais, %.0f%% probabilidade)' % (beta, beta * 100, (1 - beta) * 100) if beta is not None else 'max(soma ponderada, probabilidade)'}")
-    print(f"Cortes: atencao a partir de score {faixas['atencao']:.2f} (~{args.corte_atencao:.0%} de chance real), "
-          f"critico a partir de {faixas['critico']:.2f} (~{args.corte_critico:.0%}).")
+    f = reg["formula"]
+    print("\nFormula: " + (f"mistura, beta = {f['beta']:.2f} ({f['beta'] * 100:.0f}% sinais, {(1 - f['beta']) * 100:.0f}% probabilidade)"
+                          if f["tipo"] == "mistura" else "max(soma ponderada, probabilidade)"))
+    print(f"Cortes: atencao a partir de score {reg['faixas']['atencao']:.2f} (~{args.corte_atencao:.0%} de chance real), "
+          f"critico a partir de {reg['faixas']['critico']:.2f} (~{args.corte_critico:.0%}).")
     print("Pesos:")
     for c in CHAVES:
-        print(f"   {c:<26}{sp.PESOS_ORIGINAIS[c]:.2f}  ->  {pesos[c]:.2f}")
-
-    registro = {
-        "versao": 1, "origem": "ml", "metodo": melhor,
-        "descricao": "Pesos calibrados com validacao cruzada agrupada por aluno; rotulo = reprovacao no fim do semestre.",
-        "gerado_em": datetime.now().isoformat(timespec="seconds"),
-        "dados": args.rotulo_dados,
-        "pesos": pesos,
-        "formula": formula,
-        "faixas": faixas,
-        "platt": {"a": round(a, 4), "b": round(b, 4)},
-        "treino": {"observacoes": n, "alunos": n_alunos, "ciclos": list(range(1, sp.N_CICLOS)),
-                   "taxa_reprovacao": round(pos, 4), "piso_peso": args.piso, "folds": args.folds},
-        "metricas": {"padrao": val["padrao"]["geral"], "escolhido": val[melhor]["geral"],
-                     "por_ciclo_padrao": val["padrao"]["por_ciclo"], "por_ciclo_escolhido": val[melhor]["por_ciclo"]},
-    }
+        print(f"   {c:<26}{sp.PESOS_ORIGINAIS[c]:.2f}  ->  {reg['pesos'][c]:.2f}")
     if args.dry_run:
         print("\n--dry-run: nada foi gravado.")
         return
-    Path(args.saida).write_text(json.dumps(registro, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"\nGravado em {args.saida}. Reinicie o servidor para aplicar (o painel passa a mostrar a tag ML).")
+    print(f"\nGravado em {gravar_registro(reg, args.saida)}. Reinicie o servidor para aplicar "
+          "(ou use o botao de calibracao do painel do admin, que aplica sem reiniciar).")
 
 
 if __name__ == "__main__":
